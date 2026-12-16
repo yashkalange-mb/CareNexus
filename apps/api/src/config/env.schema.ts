@@ -75,14 +75,18 @@ export const envSchema = Joi.object<AppEnv>({
   CSRF_SECRET: secret.required(),
   TOKEN_HMAC_SECRET: secret.required(),
 
-  EMAIL_PROVIDER: Joi.string().valid('resend', 'smtp', 'preview').default('smtp'),
+  EMAIL_PROVIDER: Joi.string().valid('resend', 'smtp', 'preview').default('resend'),
   EMAIL_FROM: Joi.string().required(),
   SMTP_HOST: Joi.string().hostname().when('EMAIL_PROVIDER', { is: 'smtp', then: Joi.required() }),
   SMTP_PORT: Joi.number().port().default(587),
   SMTP_SECURE: Joi.boolean().default(false),
   SMTP_USER: Joi.string().allow('').optional(),
   SMTP_PASSWORD: Joi.string().allow('').optional(),
-  RESEND_API_KEY: Joi.string().when('EMAIL_PROVIDER', { is: 'resend', then: Joi.required() }),
+  RESEND_API_KEY: Joi.when('EMAIL_PROVIDER', {
+    is: 'resend',
+    then: Joi.string().required(),
+    otherwise: Joi.string().allow('').optional(),
+  }),
 
   MEDPLUM_MODE: Joi.string().valid('enabled', 'disabled').required(),
   MEDPLUM_BASE_URL: Joi.string()

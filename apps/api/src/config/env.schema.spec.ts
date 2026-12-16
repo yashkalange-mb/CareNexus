@@ -49,6 +49,13 @@ describe('validateEnv', () => {
     expect(validateEnv({ ...resend, RESEND_API_KEY: 're_' + 'k'.repeat(30) }).EMAIL_PROVIDER).toBe('resend');
   });
 
+  it('defaults to Resend and tolerates an empty key for other providers', () => {
+    const { EMAIL_PROVIDER: _omit, ...rest } = base;
+    expect(() => validateEnv(rest)).toThrow(/RESEND_API_KEY/);
+    expect(validateEnv({ ...rest, RESEND_API_KEY: 're_test' }).EMAIL_PROVIDER).toBe('resend');
+    expect(validateEnv({ ...base, RESEND_API_KEY: '' }).EMAIL_PROVIDER).toBe('preview');
+  });
+
   it('requires secure cookies in production', () => {
     expect(() => validateEnv({ ...production, COOKIE_SECURE: 'false' })).toThrow(/COOKIE_SECURE/);
   });

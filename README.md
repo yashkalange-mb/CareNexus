@@ -112,7 +112,7 @@ with Joi at startup and refuses to start with invalid values.
 | `COOKIE_SECURE`, `COOKIE_DOMAIN` | Must be `COOKIE_SECURE=true` in production |
 | `CSRF_SECRET` | CSRF token HMAC secret |
 | `TOKEN_HMAC_SECRET` | Keyed hash for OTP, reset and invitation token verifiers |
-| `EMAIL_PROVIDER` | `resend` (Resend API), `smtp`, or `preview` (development/test only; rejected in production) |
+| `EMAIL_PROVIDER` | `resend` (Resend API, the default), `smtp`, or `preview` (development/test only; rejected in production) |
 | `RESEND_API_KEY` | Resend API key; required when `EMAIL_PROVIDER=resend`. `EMAIL_FROM` must use a domain verified in Resend |
 | `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Email delivery |
 | `MEDPLUM_MODE` | `enabled` or `disabled` (required; there is no silent fallback) |
@@ -196,7 +196,7 @@ The Vite dev server proxies `/api` to the API, so the session cookie is same-ori
 
 For local email, either:
 
-- run Mailpit (`docker compose --profile dev up -d mailpit`, UI at http://localhost:8025) with `EMAIL_PROVIDER=smtp`, or
+- run Mailpit (`docker compose --profile dev up -d mailpit`, UI at http://localhost:8025) with `EMAIL_PROVIDER=smtp` (the default is `resend`), or
 - set `EMAIL_PROVIDER=preview` in development and read messages at `GET /api/v1/dev/mail`.
 
 ## 7. Database and migrations
