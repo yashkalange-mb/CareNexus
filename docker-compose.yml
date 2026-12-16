@@ -1,0 +1,69 @@
+# Local development / demo stack. Secrets come from .env (copy .env.example); nothing secret is embedded here.
+# Medplum runs locally as part of this stack (see docker-compose.medplum.yml). Run `npm run medplum:bootstrap`
+# once to create its ClientApplication, then copy MEDPLUM_CLIENT_ID / MEDPLUM_CLIENT_SECRET into .env.
+name: carenexus
+
+include:
+  - docker-compose.medplum.yml
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: carenexus
+      POSTGRES_USER: carenexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carenexus -d carenexus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    # Development-only SMTP sink with a web UI at http://localhost:8025. Not for production.
+    image: axllent/mailpit:v1.21
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    command: ["npx", "typeorm", "-d", "dist/database/data-source.js", "migration:run"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://carenexus:${POSTGRES_PASSWORD}@postgres:5432/carenexus
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://carenexus:${POSTGRES_PASSWORD}@postgres:5432/carenexus
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
+      # Inside the Compose network Medplum is reached by service name, not localhost.
+      MEDPLUM_BASE_URL: http://medplum-server:8103/
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+      medplum-server: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:

@@ -1,0 +1,91 @@
+# Local, self-hosted Medplum (FHIR R4) for development and demos. Synthetic data only.
+#
+# Standalone (API/web running natively with npm):   docker compose -f docker-compose.medplum.yml up -d
+# Full Docker stack: docker-compose.yml includes this file, so `docker compose up` starts it too.
+#
+#   Medplum FHIR API  http://localhost:8103/   (FHIR base: http://localhost:8103/fhir/R4)
+#   Medplum admin UI  http://localhost:3100/
+#
+# After the first start, create the CareNexus project + ClientApplication and write the credentials to apps/api/.env:
+#   npm run medplum:bootstrap
+#
+# The Medplum database and Redis are reachable only inside the Compose network. Their passwords default to dev
+# values and can be overridden through the environment. Do not use this configuration in production.
+name: carenexus
+
+services:
+  medplum-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: medplum
+      POSTGRES_USER: medplum
+      POSTGRES_PASSWORD: ${MEDPLUM_POSTGRES_PASSWORD:-medplum_dev}
+    # Settings recommended by Medplum for self-hosting.
+    command: ["postgres", "-c", "statement_timeout=60000", "-c", "default_transaction_isolation=REPEATABLE READ"]
+    volumes:
+      - medplum-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medplum -d medplum"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  medplum-redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${MEDPLUM_REDIS_PASSWORD:-medplum_dev}"]
+    environment:
+      REDISCLI_AUTH: ${MEDPLUM_REDIS_PASSWORD:-medplum_dev}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  medplum-server:
+    # Pinned to the same version as the @medplum/core SDK used by apps/api.
+    image: medplum/medplum-server:5.2.12
+    command: ["env"] # read configuration from the MEDPLUM_* environment variables below
+    environment:
+      MEDPLUM_PORT: 8103
+      # Public URLs as seen from the host. Tokens are issued for this base URL.
+      MEDPLUM_BASE_URL: http://localhost:8103/
+      MEDPLUM_APP_BASE_URL: http://localhost:3100/
+      MEDPLUM_STORAGE_BASE_URL: http://localhost:8103/storage/
+      MEDPLUM_BINARY_STORAGE: file:./binary/
+      MEDPLUM_DATABASE_HOST: medplum-postgres
+      MEDPLUM_DATABASE_PORT: 5432
+      MEDPLUM_DATABASE_DBNAME: medplum
+      MEDPLUM_DATABASE_USERNAME: medplum
+      MEDPLUM_DATABASE_PASSWORD: ${MEDPLUM_POSTGRES_PASSWORD:-medplum_dev}
+      MEDPLUM_REDIS_HOST: medplum-redis
+      MEDPLUM_REDIS_PORT: 6379
+      MEDPLUM_REDIS_PASSWORD: ${MEDPLUM_REDIS_PASSWORD:-medplum_dev}
+      MEDPLUM_SUPPORT_EMAIL: '"CareNexus Medplum (local)" <no-reply@carenexus.test>'
+      # Only the Medplum admin UI calls this server from a browser; CareNexus calls it server-side.
+      MEDPLUM_ALLOWED_ORIGINS: http://localhost:3100
+      MEDPLUM_MAX_JSON_SIZE: 1mb
+      MEDPLUM_SHUTDOWN_TIMEOUT_MILLISECONDS: 30000
+    ports:
+      - "127.0.0.1:8103:8103"
+    depends_on:
+      medplum-postgres: { condition: service_healthy }
+      medplum-redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8103/healthcheck').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+  medplum-app:
+    # Medplum's generic admin UI, for inspecting the FHIR resources CareNexus writes.
+    image: medplum/medplum-app:5.2.12
+    environment:
+      MEDPLUM_BASE_URL: http://localhost:8103/
+    ports:
+      - "127.0.0.1:3100:3000"
+    depends_on:
+      medplum-server: { condition: service_healthy }
+
+volumes:
+  medplum-pgdata:

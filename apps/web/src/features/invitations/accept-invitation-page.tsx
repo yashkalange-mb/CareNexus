@@ -1,0 +1,178 @@
+import { joiResolver } from '@hookform/resolvers/joi';
+import Joi from 'joi';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { Link, useNavigate } from 'react-router';
+import { toast } from 'sonner';
+import { useAuth } from '@/app/providers/auth-context';
+import { FormError } from '@/components/feedback/form-error';
+import { FullPageLoader } from '@/components/feedback/page-states';
+import { FormField } from '@/components/forms/form-field';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { AuthLayout } from '@/features/auth/auth-layout';
+import { useAsyncResource } from '@/hooks/use-async-resource';
+import { confirmPasswordField, emailField, newPasswordField } from '@/lib/validation';
+import { errorMessage } from '@/services/api-error';
+import { invitationService } from '@/services/onboarding.service';
+
+/** The invitation token arrives in the URL fragment (never sent to servers) and is kept in memory only. */
+const readToken = () => window.location.hash.match(/token=([A-Za-z0-9_-]+)/)?.[1] ?? null;
+
+interface NewAccountForm {
+  password: string;
+  confirmPassword: string;
+  acceptTerms: boolean;
+}
+const newAccountSchema = Joi.object<NewAccountForm>({
+  password: newPasswordField,
+  confirmPassword: confirmPasswordField('password'),
+  acceptTerms: Joi.boolean().valid(true).required().messages({ 'any.only': 'You must accept the terms to continue' }),
+});
+
+interface SignInForm {
+  email: string;
+  password: string;
+}
+const signInSchema = Joi.object<SignInForm>({
+  email: emailField,
+  password: Joi.string().required().messages({ 'string.empty': 'Enter your password' }),
+});
+
+export function AcceptInvitationPage() {
+  const [token] = useState(readToken);
+  const navigate = useNavigate();
+  const { login, refresh } = useAuth();
+  const [serverError, setServerError] = useState<string>();
+  const invitation = useAsyncResource(`invitation:${token}`, () => invitationService.inspect(token!), {
+    enabled: Boolean(token),
+  });
+  const newAccount = useForm<NewAccountForm>({
+    resolver: joiResolver(newAccountSchema),
+    defaultValues: { password: '', confirmPassword: '', acceptTerms: false },
+  });
+  const signIn = useForm<SignInForm>({
+    resolver: joiResolver(signInSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const finish = async (result: { requiresEmailVerification: boolean; email: string }) => {
+    window.history.replaceState(null, '', window.location.pathname);
+    if (result.requiresEmailVerification) {
+      toast.success('Invitation accepted. Check your email for a verification code.');
+      navigate('/verify-email', { replace: true, state: { email: result.email } });
+    } else {
+      await refresh();
+      toast.success('Invitation accepted.');
+      navigate('/patient', { replace: true });
+    }
+  };
+
+  const acceptNew = newAccount.handleSubmit(async ({ password }) => {
+    setServerError(undefined);
+    try {
+      await finish(await invitationService.accept({ token: token!, password, acceptTerms: true }));
+    } catch (e) {
+      setServerError(errorMessage(e));
+    }
+  });
+
+  const acceptExisting = signIn.handleSubmit(async ({ email, password }) => {
+    setServerError(undefined);
+    try {
+      if (!invitation.data?.signedInAsInvitee) await login(email.trim(), password);
+      await finish(await invitationService.accept({ token: token! }));
+    } catch (e) {
+      setServerError(errorMessage(e));
+    }
+  });
+
+  if (!token || invitation.error) {
+    return (
+      <AuthLayout
+        title="Invitation unavailable"
+        footer={
+          <Link className="text-primary underline-offset-4 hover:underline" to="/login">
+            Go to sign in
+          </Link>
+        }
+      >
+        <FormError message={invitation.error?.message ?? 'This invitation link is incomplete.'} />
+        <p className="mt-4 text-sm text-muted-foreground">Ask your care coordinator to send a new invitation.</p>
+      </AuthLayout>
+    );
+  }
+  if (invitation.loading || !invitation.data) return <FullPageLoader />;
+  const inv = invitation.data;
+
+  return (
+    <AuthLayout
+      title={`Join ${inv.organizationName}`}
+      description={`Hello ${inv.givenName}. This invitation was sent to ${inv.email}. Accepting connects you to ${inv.organizationName} on CareNexus.`}
+    >
+      <FormError message={serverError} />
+      {inv.accountExists ? (
+        <form onSubmit={acceptExisting} noValidate className="mt-2 grid gap-4">
+          {inv.signedInAsInvitee ? (
+            <p className="text-sm text-muted-foreground">You're signed in with the invited account.</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">You already have a CareNexus account. Sign in to accept.</p>
+              <FormField label="Email" error={signIn.formState.errors.email?.message} required>
+                {(a) => <Input type="email" autoComplete="email" {...a} {...signIn.register('email')} />}
+              </FormField>
+              <FormField label="Password" error={signIn.formState.errors.password?.message} required>
+                {(a) => (
+                  <Input type="password" autoComplete="current-password" {...a} {...signIn.register('password')} />
+                )}
+              </FormField>
+            </>
+          )}
+          <Button type="submit" disabled={signIn.formState.isSubmitting}>
+            {signIn.formState.isSubmitting ? 'Accepting…' : 'Accept invitation'}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={acceptNew} noValidate className="mt-2 grid gap-4">
+          <FormField
+            label="Create a password"
+            error={newAccount.formState.errors.password?.message}
+            description="At least 12 characters, including a letter and a digit."
+            required
+          >
+            {(a) => <Input type="password" autoComplete="new-password" {...a} {...newAccount.register('password')} />}
+          </FormField>
+          <FormField label="Confirm password" error={newAccount.formState.errors.confirmPassword?.message} required>
+            {(a) => (
+              <Input type="password" autoComplete="new-password" {...a} {...newAccount.register('confirmPassword')} />
+            )}
+          </FormField>
+          <div className="grid gap-1.5">
+            <div className="flex items-start gap-2">
+              <Controller
+                control={newAccount.control}
+                name="acceptTerms"
+                render={({ field }) => (
+                  <Checkbox id="inv-terms" checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                )}
+              />
+              <Label htmlFor="inv-terms" className="text-sm leading-snug font-normal">
+                I accept the CareNexus terms of use and privacy notice.
+              </Label>
+            </div>
+            {newAccount.formState.errors.acceptTerms && (
+              <p role="alert" className="text-sm text-destructive">
+                {newAccount.formState.errors.acceptTerms.message}
+              </p>
+            )}
+          </div>
+          <Button type="submit" disabled={newAccount.formState.isSubmitting}>
+            {newAccount.formState.isSubmitting ? 'Creating account…' : 'Accept and create account'}
+          </Button>
+        </form>
+      )}
+    </AuthLayout>
+  );
+}

@@ -1,0 +1,20 @@
+schema: spec-driven
+
+context: |
+  CareNexus is a healthcare coordination proof of concept (modular monolith).
+  Mandatory stack: React + TypeScript (strict) + Vite + Tailwind + shadcn/ui (Radix) + React Router + Axios +
+  React Hook Form + Joi (frontend); NestJS + TypeORM + PostgreSQL + Joi + Medplum SDK (FHIR R4) + Pino + Swagger (backend);
+  Jest/Supertest and Vitest/React Testing Library for tests; Docker Compose; GitHub Actions.
+  Forbidden: Keycloak, Prisma, TanStack/React Query, class-validator, class-transformer for validation, Zod as primary
+  validation, auth tokens in localStorage/sessionStorage, hardcoded credentials, fake Medplum integration, microservices.
+  Authentication is owned by the NestJS API with server-managed sessions (opaque HttpOnly cookie, PostgreSQL store).
+  PostgreSQL owns workflow/identity/audit data; Medplum owns interoperable clinical resources (Patient, CarePlan, Goal,
+  Task, CareTeam, Consent). Never log PHI or secrets. All data used in development is synthetic.
+
+rules:
+  proposal:
+    - State what is out of scope for the POC.
+  specs:
+    - Every requirement touching protected data includes at least one authorization-denial scenario.
+  tasks:
+    - Each task names the test or command that verifies it.

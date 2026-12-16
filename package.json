@@ -1,0 +1,44 @@
+{
+  "name": "carenexus",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CareNexus — Connected Patients. Coordinated Care. Healthcare coordination POC.",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fission-ai/openspec": "^1.15.0",
+    "eslint": "^10.13.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.13.0",
+    "prettier": "^3.9.10",
+    "typescript-eslint": "^8.72.1"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint apps",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "test:e2e": "npm run test:e2e -w apps/api",
+    "spec:validate": "openspec validate --all --strict",
+    "check:forbidden": "node scripts/check-forbidden-deps.mjs",
+    "medplum:up": "docker compose -f docker-compose.medplum.yml up -d --wait",
+    "medplum:down": "docker compose -f docker-compose.medplum.yml down",
+    "medplum:bootstrap": "node scripts/medplum-bootstrap.mjs",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json}\""
+  },
+  "overrides": {
+    "@nestjs/platform-express": {
+      "multer": "^2.5.0"
+    },
+    "@nestjs/swagger": {
+      "js-yaml": "^5.5.0"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+/** Stable, client-facing error codes. Messages are generic; codes are what clients branch on. */
+export const ErrorCode = {
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  VERIFICATION_FAILED: 'VERIFICATION_FAILED',
+  RESET_TOKEN_INVALID: 'RESET_TOKEN_INVALID',
+  INVITATION_INVALID: 'INVITATION_INVALID',
+  FORBIDDEN: 'FORBIDDEN',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  INVALID_STATE_TRANSITION: 'INVALID_STATE_TRANSITION',
+  CONSENT_REQUIRED: 'CONSENT_REQUIRED',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  RATE_LIMITED: 'RATE_LIMITED',
+  CSRF_INVALID: 'CSRF_INVALID',
+  INTEGRATION_DISABLED: 'INTEGRATION_DISABLED',
+  INTEGRATION_UNAVAILABLE: 'INTEGRATION_UNAVAILABLE',
+  INTEGRATION_ERROR: 'INTEGRATION_ERROR',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+} as const;
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+export interface ErrorEnvelope {
+  statusCode: number;
+  code: ErrorCode | string;
+  message: string;
+  correlationId?: string;
+  details?: Array<{ path: string; issue: string }>;
+}
