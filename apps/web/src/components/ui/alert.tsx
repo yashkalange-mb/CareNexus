@@ -8,8 +8,11 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: 'bg-card text-card-foreground',
+        info: 'border-info-border bg-info-soft text-foreground [&>svg]:text-info',
+        success: 'border-success-border bg-success-soft text-foreground [&>svg]:text-success',
+        warning: 'border-warning-border bg-warning-soft text-foreground [&>svg]:text-warning',
         destructive:
-          'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current',
+          'border-destructive-border bg-destructive-soft text-foreground [&>svg]:text-destructive *:data-[slot=alert-title]:text-destructive',
       },
     },
     defaultVariants: {
@@ -23,13 +26,7 @@ function Alert({ className, variant, ...props }: React.ComponentProps<'div'> & V
 }
 
 function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="alert-title"
-      className={cn('col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight', className)}
-      {...props}
-    />
-  );
+  return <div data-slot="alert-title" className={cn('col-start-2 font-semibold', className)} {...props} />;
 }
 
 function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) {
@@ -45,4 +42,4 @@ function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) 
   );
 }
 
-export { Alert, AlertTitle, AlertDescription };
+export { Alert, AlertTitle, AlertDescription, alertVariants };

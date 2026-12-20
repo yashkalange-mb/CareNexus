@@ -1,87 +1,329 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* CareNexus theme: calm neutral surfaces, slate/navy text, teal primary, restrained semantic colours. */
+/*
+ * CareNexus design tokens. Components use semantic names only (bg-card, text-muted-foreground, bg-success-soft…);
+ * raw colour values live here and nowhere else. See docs/DESIGN_SYSTEM.md.
+ *
+ * Contrast (WCAG 2.2 AA) was checked for every text/background pair listed in the design system document.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.003 247);
-  --foreground: oklch(0.24 0.04 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.04 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.04 260);
-  --primary: oklch(0.51 0.09 186);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.01 250);
-  --secondary-foreground: oklch(0.28 0.04 260);
-  --muted: oklch(0.965 0.006 250);
-  --muted-foreground: oklch(0.47 0.03 257);
-  --accent: oklch(0.95 0.025 186);
-  --accent-foreground: oklch(0.3 0.05 190);
-  --destructive: oklch(0.55 0.2 27);
-  --success: oklch(0.52 0.12 155);
-  --warning: oklch(0.7 0.14 75);
-  --border: oklch(0.91 0.01 255);
-  --input: oklch(0.88 0.012 255);
-  --ring: oklch(0.51 0.09 186);
-  --sidebar: oklch(0.99 0.002 247);
-  --sidebar-foreground: oklch(0.28 0.04 260);
-  --sidebar-border: oklch(0.92 0.01 255);
-  --sidebar-accent: oklch(0.95 0.025 186);
-  --sidebar-accent-foreground: oklch(0.3 0.06 190);
+  color-scheme: light;
+  --radius: 0.5rem;
+
+  /* Surfaces */
+  --background: #f6f8fb;
+  --card: #ffffff;
+  --card-foreground: #17212b;
+  --elevated: #ffffff;
+  --popover: #ffffff;
+  --popover-foreground: #17212b;
+  --surface-muted: #f1f4f8;
+  --surface-sunken: #eef2f6;
+
+  /* Text */
+  --foreground: #17212b;
+  --muted-foreground: #526171;
+  --subtle-foreground: #5c6b7f;
+
+  /* Lines */
+  --border: #e3e8ef;
+  --border-strong: #cbd5e1;
+  --input: #d5dde7;
+
+  /* Actions */
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e7f5f3;
+  --primary-soft-foreground: #0b5f58;
+  --secondary: #eef2f6;
+  --secondary-foreground: #17212b;
+  --accent: #f1f4f8;
+  --accent-foreground: #17212b;
+  --muted: #f1f4f8;
+  --brand-indigo: #4f46e5;
+  --brand-indigo-soft: #eef0ff;
+
+  /* Status */
+  --success: #15803d;
+  --success-soft: #e9f7ef;
+  --success-border: #bfe5cd;
+  --warning: #b45309;
+  --warning-soft: #fdf5e6;
+  --warning-border: #f3d7a6;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdeded;
+  --destructive-border: #f5c2c2;
+  --info: #2563eb;
+  --info-soft: #ebf2fe;
+  --info-border: #c3d6fb;
+  --neutral-soft: #eef2f6;
+
+  /* Focus */
+  --ring: #0f766e;
+
+  /* Charts — categorical, ordered for adjacent contrast */
+  --chart-1: #0f766e;
+  --chart-2: #6366f1;
+  --chart-3: #0ea5e9;
+  --chart-4: #d97706;
+  --chart-5: #e11d48;
+  --chart-6: #94a3b8;
+
+  /* Navigation */
+  --sidebar: #fbfcfd;
+  --sidebar-foreground: #334155;
+  --sidebar-muted: #5c6b7f;
+  --sidebar-border: #e6ebf1;
+  --sidebar-accent: #eef2f6;
+  --sidebar-accent-foreground: #0f172a;
+  --sidebar-active: #e7f5f3;
+  --sidebar-active-foreground: #0b5f58;
+
+  /* Elevation */
+  --shadow-color: 220 40% 20%;
+  --overlay: rgb(15 23 42 / 0.4);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1120;
+  --card: #111827;
+  --card-foreground: #f1f5f9;
+  --elevated: #182233;
+  --popover: #182233;
+  --popover-foreground: #f1f5f9;
+  --surface-muted: #151f2f;
+  --surface-sunken: #0e1626;
+
+  --foreground: #f1f5f9;
+  --muted-foreground: #a3b1c4;
+  --subtle-foreground: #8696ab;
+
+  --border: #1f2b3d;
+  --border-strong: #2c3a50;
+  --input: #2a3850;
+
+  --primary: #2bb3a3;
+  --primary-hover: #3cc7b6;
+  --primary-foreground: #04201d;
+  --primary-soft: #0e2d2c;
+  --primary-soft-foreground: #6fe0d0;
+  --secondary: #1a2537;
+  --secondary-foreground: #e2e8f0;
+  --accent: #1a2537;
+  --accent-foreground: #f1f5f9;
+  --muted: #1a2537;
+  --brand-indigo: #a5b0fc;
+  --brand-indigo-soft: #1d2145;
+
+  --success: #4ade80;
+  --success-soft: #0f2a1c;
+  --success-border: #1d4a31;
+  --warning: #fbbf24;
+  --warning-soft: #2d220e;
+  --warning-border: #57411a;
+  --destructive: #f87171;
+  --destructive-foreground: #1a0505;
+  --destructive-soft: #341417;
+  --destructive-border: #5d2227;
+  --info: #7cb0fb;
+  --info-soft: #10203b;
+  --info-border: #213c68;
+  --neutral-soft: #1a2537;
+
+  --ring: #2bb3a3;
+
+  --chart-1: #2bb3a3;
+  --chart-2: #818cf8;
+  --chart-3: #38bdf8;
+  --chart-4: #f59e0b;
+  --chart-5: #fb7185;
+  --chart-6: #64748b;
+
+  --sidebar: #0d1424;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-muted: #8696ab;
+  --sidebar-border: #1a2537;
+  --sidebar-accent: #172133;
+  --sidebar-accent-foreground: #f1f5f9;
+  --sidebar-active: #0f2e2c;
+  --sidebar-active-foreground: #6fe0d0;
+
+  --shadow-color: 222 60% 2%;
+  --overlay: rgb(2 6 23 / 0.66);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-elevated: var(--elevated);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-indigo: var(--brand-indigo);
+  --color-indigo-soft: var(--brand-indigo-soft);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-border: var(--destructive-border);
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
   --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+  --color-neutral-soft: var(--neutral-soft);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-overlay: var(--overlay);
+
+  --font-sans:
+    'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.05);
+  --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.05), 0 1px 3px hsl(var(--shadow-color) / 0.06);
+  --shadow-md: 0 2px 4px hsl(var(--shadow-color) / 0.05), 0 6px 16px -4px hsl(var(--shadow-color) / 0.1);
+  --shadow-lg: 0 4px 8px hsl(var(--shadow-color) / 0.06), 0 16px 40px -8px hsl(var(--shadow-color) / 0.18);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Typography scale. Use these instead of ad-hoc size/weight combinations. */
+@utility type-display {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+@utility type-page-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.019em;
+}
+@utility type-section {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.011em;
+}
+@utility type-card-title {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+@utility type-overline {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@utility type-metric {
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Calm entrance for routed content; disabled by the reduced-motion rule above. */
+@utility animate-page-in {
+  animation: page-in 220ms var(--ease-out-soft) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
