@@ -40,7 +40,8 @@ describe('PatientDirectoryPage', () => {
       'href',
       '/coordinator/patients/p1',
     );
-    expect(screen.getByText('Page 1 of 3 · 41 total')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+    expect(screen.getByText('Showing 1–20 of 41')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Next/ }));
     await waitFor(() =>
       expect(patientService.directory).toHaveBeenLastCalledWith(

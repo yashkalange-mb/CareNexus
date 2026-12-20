@@ -62,7 +62,8 @@ describe('PatientOnboardingPage', () => {
       }),
     );
     expect(await screen.findByLabelText(/Mobile phone/)).toBeInTheDocument();
-    expect(screen.getByText(/Step 4 of 8/)).toBeInTheDocument();
+    expect(screen.getByText(/Step 3 of 7/)).toBeInTheDocument();
+    expect(screen.getByText(/Part 2 of 3: Contact & preferences/)).toBeInTheDocument();
   });
 
   it('shows the corrections reason requested by staff', async () => {

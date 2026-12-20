@@ -2,6 +2,8 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { AuthContext, type AuthContextValue } from '@/app/providers/auth-context';
+import { ThemeProvider } from '@/app/providers/theme-provider';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import type { CurrentUser, Role } from '@/types/auth';
 
 export function makeUser(roles: Role[] = ['PATIENT'], overrides: Partial<CurrentUser> = {}): CurrentUser {
@@ -35,7 +37,10 @@ export function authValue(user: CurrentUser | null, overrides: Partial<AuthConte
   };
 }
 
-/** Renders `element` at `path` inside a memory router with a stub auth context. Extra routes capture navigation. */
+/**
+ * Renders `element` at `path` inside a memory router with a stub auth context and the same theme / tooltip providers as
+ * the app. Extra routes capture navigation.
+ */
 export function renderRoute(
   element: ReactElement,
   {
@@ -49,9 +54,13 @@ export function renderRoute(
     initialEntries: [{ pathname: path, state }],
   });
   const utils = render(
-    <AuthContext.Provider value={auth}>
-      <RouterProvider router={router} />
-    </AuthContext.Provider>,
+    <ThemeProvider>
+      <TooltipProvider>
+        <AuthContext.Provider value={auth}>
+          <RouterProvider router={router} />
+        </AuthContext.Provider>
+      </TooltipProvider>
+    </ThemeProvider>,
   );
   return { ...utils, router };
 }
