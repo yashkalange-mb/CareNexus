@@ -4,11 +4,11 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/common/page-header';
-import { ErrorState, LoadingState } from '@/components/feedback/page-states';
+import { DetailSkeleton, ErrorState } from '@/components/feedback/page-states';
 import { FormError } from '@/components/feedback/form-error';
 import { FormField } from '@/components/forms/form-field';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Section } from '@/components/common/section';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMyPatientProfile } from '@/hooks/use-patients';
@@ -20,13 +20,13 @@ import { DemographicsCard } from './demographics-card';
 
 export function MyProfilePage() {
   const profile = useMyPatientProfile();
-  if (profile.loading && !profile.data) return <LoadingState rows={4} />;
+  if (profile.loading && !profile.data) return <DetailSkeleton label="Loading your profile" />;
   if (profile.error) return <ErrorState error={profile.error} onRetry={() => profile.refresh()} />;
   return (
     <>
       <PageHeader title="My profile" description="Your details as held by your care organization." />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <DemographicsCard profile={profile.data!} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <DemographicsCard profile={profile.data!} audience="patient" />
         <EditableDetails profile={profile.data!} onSaved={(p) => profile.setData(() => p)} />
       </div>
     </>
@@ -51,7 +51,7 @@ const schema = Joi.object<EditForm>({
 function EditableDetails({ profile, onSaved }: { profile: PatientProfile; onSaved: (p: PatientProfile) => void }) {
   const [serverError, setServerError] = useState<string>();
   const fhirEditable = profile.fhir.status === 'SYNCED';
-  const { register, control, handleSubmit, formState } = useForm<EditForm>({
+  const { register, control, handleSubmit, formState, reset } = useForm<EditForm>({
     resolver: joiResolver(schema),
     defaultValues: {
       phone: profile.demographics?.phone ?? '',
@@ -67,27 +67,34 @@ function EditableDetails({ profile, onSaved }: { profile: PatientProfile; onSave
       patch.preferredLanguage = v.preferredLanguage;
     if (v.communicationPreference && v.communicationPreference !== profile.communicationPreference)
       patch.communicationPreference = v.communicationPreference;
-    if (Object.keys(patch).length === 0) return void toast.info('Nothing to save');
+    if (Object.keys(patch).length === 0) return void toast.info('No changes to save');
     try {
-      onSaved(await patientService.updateMe(patch));
+      const updated = await patientService.updateMe(patch);
+      onSaved(updated);
+      reset({
+        phone: updated.demographics?.phone ?? '',
+        preferredLanguage: updated.demographics?.preferredLanguage ?? '',
+        communicationPreference: updated.communicationPreference ?? '',
+      });
       toast.success('Profile updated');
     } catch (e) {
       setServerError(errorMessage(e));
     }
   });
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Contact & preferences</CardTitle>
-        <CardDescription>To change your name or date of birth, contact your care team.</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Section
+      title="Contact & preferences"
+      description="To change your name or date of birth, contact your care team."
+      card
+    >
         <form onSubmit={submit} noValidate className="grid gap-4">
           <FormError message={serverError} />
           <FormField
             label="Mobile phone"
             error={formState.errors.phone?.message}
-            description={fhirEditable ? undefined : 'Editable once your medical record has been created.'}
+            description={
+              fhirEditable ? 'International format, e.g. +15550100123' : 'You can change this once your health record is set up.'
+            }
           >
             {(a) => <Input type="tel" autoComplete="tel" disabled={!fhirEditable} {...a} {...register('phone')} />}
           </FormField>
@@ -135,11 +142,10 @@ function EditableDetails({ profile, onSaved }: { profile: PatientProfile; onSave
               />
             )}
           </FormField>
-          <Button type="submit" className="justify-self-start" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Saving…' : 'Save changes'}
+          <Button type="submit" className="justify-self-start" loading={formState.isSubmitting} disabled={!formState.isDirty}>
+            Save changes
           </Button>
         </form>
-      </CardContent>
-    </Card>
+    </Section>
   );
 }

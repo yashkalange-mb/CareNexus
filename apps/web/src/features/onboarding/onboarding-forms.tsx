@@ -52,7 +52,7 @@ export function PersonalInfoForm({
   return (
     <form
       noValidate
-      className="grid gap-4 sm:grid-cols-2"
+      className="grid gap-5 sm:grid-cols-2"
       onSubmit={handleSubmit(({ administrativeGender, ...rest }) =>
         onSave({ ...rest, ...(administrativeGender ? { administrativeGender } : {}) }),
       )}
@@ -87,9 +87,9 @@ export function PersonalInfoForm({
           />
         )}
       </FormField>
-      <div className="sm:col-span-2">
-        <Button type="submit" disabled={saving}>
-          {saving ? 'Saving…' : 'Save and continue'}
+      <div className="flex gap-2 pt-2 sm:col-span-2">
+        <Button type="submit" loading={saving}>
+          Save and continue
         </Button>
       </div>
     </form>
@@ -150,7 +150,7 @@ export function ContactForm({
   return (
     <form
       noValidate
-      className="grid gap-4 sm:grid-cols-2"
+      className="grid gap-5 sm:grid-cols-2"
       onSubmit={handleSubmit((v) => onSave({ ...v, communicationPreference: v.communicationPreference || undefined }))}
     >
       <FormField
@@ -194,30 +194,35 @@ export function ContactForm({
             control={control}
             name="communicationPreference"
             render={({ field }) => (
-              <div role="radiogroup" id={a.id} aria-label="Contact preference" className="flex flex-wrap gap-2">
+              <div role="radiogroup" id={a.id} aria-label="Contact preference" className="grid gap-2 sm:grid-cols-3">
                 {(['EMAIL', 'PHONE', 'SMS'] as const).map((v) => (
-                  <Button
+                  <label
                     key={v}
-                    type="button"
-                    role="radio"
-                    aria-checked={field.value === v}
-                    variant={field.value === v ? 'default' : 'outline'}
-                    onClick={() => field.onChange(v)}
+                    className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border bg-card px-3 py-2.5 text-sm font-medium transition-colors hover:border-border-strong has-[:checked]:border-primary has-[:checked]:bg-primary-soft/60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
                   >
+                    <input
+                      type="radio"
+                      name="communicationPreference"
+                      value={v}
+                      checked={field.value === v}
+                      onChange={() => field.onChange(v)}
+                      onBlur={field.onBlur}
+                      className="size-4 accent-[var(--primary)]"
+                    />
                     {v === 'EMAIL' ? 'Email' : v === 'PHONE' ? 'Phone call' : 'Text message'}
-                  </Button>
+                  </label>
                 ))}
               </div>
             )}
           />
         )}
       </FormField>
-      <div className="flex gap-2 sm:col-span-2">
+      <div className="flex gap-2 pt-2 sm:col-span-2">
         <Button type="button" variant="outline" onClick={onBack}>
           Back
         </Button>
-        <Button type="submit" disabled={saving}>
-          {saving ? 'Saving…' : 'Save and continue'}
+        <Button type="submit" loading={saving}>
+          Save and continue
         </Button>
       </div>
     </form>
