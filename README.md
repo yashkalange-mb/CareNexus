@@ -57,6 +57,12 @@ and diagrams are in [`docs/architecture/`](docs/architecture/overview.md):
 - [audit & logging](docs/architecture/audit-and-logging.md)
 - [security](docs/architecture/security.md)
 
+Frontend and demo documentation:
+
+- [frontend architecture](docs/FRONTEND_ARCHITECTURE.md) and [design system](docs/DESIGN_SYSTEM.md)
+- [demo runbook](docs/DEMO_RUNBOOK.md)
+- [UI/UX audit](docs/UI_UX_AUDIT.md) and [validation report](docs/UI_UX_VALIDATION_REPORT.md)
+
 ```
 apps/api     NestJS API (/api/v1, Swagger at /api/docs)
 apps/web     React + Vite SPA

@@ -5,7 +5,7 @@ Audit of the React/Vite frontend (`apps/web`) as it stood at commit `2c5705d`, d
 of the running application with the seeded synthetic accounts. The "before" screenshots are in
 [`docs/assets/ui/before/`](assets/ui/before/).
 
-The status columns in the route matrix track implementation; see
+The status columns in the route matrix were updated after implementation; see
 [UI_UX_VALIDATION_REPORT.md](UI_UX_VALIDATION_REPORT.md) for how each item was verified.
 
 ## 1. Summary
@@ -48,73 +48,74 @@ security/privacy implications.
 
 ## 3. Route-level audit matrix
 
-Legend: **Impl.** ✅ implemented, ◐ partial. **Test**: U = unit/integration test, B = verified in a browser against
-the running stack, — = not separately verified.
+Legend: **Impl.** ✅ implemented, ◐ partial. **Test**: U = covered by a unit or integration test; B = rendered and
+inspected in a browser against the running stack with seeded accounts (a screenshot review, or the automated
+320/375/390 px layout sweep for patient routes); — = implemented but not separately verified.
 
 ### Public and authentication
 
 | Route | Role | Problems found | Improvements | Impl. | Test |
 |---|---|---|---|---|---|
-| `/login` | Anonymous | Single centered card, no password visibility toggle, "Verify email" link presented as an equal peer of "Forgot password", no brand presence | Split layout with brand panel, password visibility toggle, clear recovery links, session-expired notice kept | Planned | — |
-| `/register` | Anonymous | Password rules shown only as helper text, no live feedback | Live requirement checklist (mirrors the existing Joi rules), visibility toggle | Planned | — |
-| `/verify-email` | Anonymous | Plain text input for the code, no paste affordance | 6-slot code input on one real input (paste, autofill `one-time-code`, digits only) | Planned | — |
-| `/forgot-password` | Anonymous | Success shown as a bare alert | Dedicated "check your email" state with the server's generic (non-enumerating) message | Planned | — |
-| `/reset-password` | Anonymous | Incomplete link shown as a form error | Explicit "link incomplete or expired" state with recovery action | Planned | — |
-| `/invitations/accept` | Anonymous / invitee | Invalid invitation reused the generic layout; welcome text was dense | Invitation summary panel, clear "invitation unavailable" state | Planned | — |
-| `*` (not found) | Any | Minimal | Branded not-found state with a route home | Planned | — |
-| `/no-access` | Signed in, no membership | Card in a card | Friendly explanation state | Planned | — |
-| `/account/security` | Any signed-in user | Plain cards | Sectioned settings layout, password visibility, requirement checklist | Planned | — |
+| `/login` | Anonymous | Single centered card, no password visibility toggle, "Verify email" link presented as an equal peer of "Forgot password", no brand presence | Split layout with brand panel, password visibility toggle, clear recovery links, session-expired notice kept | ✅ | U, B |
+| `/register` | Anonymous | Password rules shown only as helper text, no live feedback | Live requirement checklist (mirrors the existing Joi rules), visibility toggle | ✅ | U, B |
+| `/verify-email` | Anonymous | Plain text input for the code, no paste affordance | 6-slot code input on one real input (paste, autofill `one-time-code`, digits only) | ✅ | U |
+| `/forgot-password` | Anonymous | Success shown as a bare alert | Dedicated "check your email" state with the server's generic (non-enumerating) message | ✅ | U |
+| `/reset-password` | Anonymous | Incomplete link shown as a form error | Explicit "link incomplete or expired" state with recovery action | ✅ | U |
+| `/invitations/accept` | Anonymous / invitee | Invalid invitation reused the generic layout; welcome text was dense | Invitation summary panel, clear "invitation unavailable" state | ✅ | — |
+| `*` (not found) | Any | Minimal | Branded not-found state with a route home | ✅ | B |
+| `/no-access` | Signed in, no membership | Card in a card | Friendly explanation state | ✅ | B |
+| `/account/security` | Any signed-in user | Plain cards | Sectioned settings layout, password visibility, requirement checklist | ✅ | B |
 
 ### Patient portal
 
 | Route | Problems found | Improvements | Impl. | Test |
 |---|---|---|---|---|
-| `/patient` (dashboard) | Metric cards showed `…` while loading; no single next action; plan and task lists repeated other pages | Greeting, a "next step" card derived from real task data, today and upcoming tasks with inline start/complete, care plan overview, care team summary, consent summary, recent updates | Planned | — |
-| `/patient` (onboarding) | 8 mixed steps; label grid read in the wrong order (`grid-cols-4`); no "who acts next" | 7-stage journey mapped 1:1 to server states, sub-steps for the information form, a "what happens next / who is responsible" panel, distinct rejected and cancelled states | Planned | — |
-| `/patient/care-plans` | Plan status mislabeled (see §1.1) | Correct plan status vocabulary, period, real task progress | Planned | — |
-| `/patient/care-plans/:id` | Status mislabeled; patient and clinician layouts identical | Patient-friendly summary, goals, tasks with start/complete | Planned | — |
-| `/patient/goals` | Raw lowercase status; flat list | Grouped by care plan, status badge, target date; no invented progress | Planned | — |
-| `/patient/tasks` | Only "to do / completed"; no start action | Overdue, due today, upcoming, in progress, no due date, completed; start + complete actions (API-supported) | Planned | — |
-| `/patient/care-team` | Generic stethoscope icon for everyone | Initial avatars, responsibility, since-date | Planned | — |
-| `/patient/consent` | Equal treatment of required and optional documents; withdrawal consequences generic; SHA-256 hash shown prominently | Summary of required and optional status, collapsible full text, neutral Accept/Decline for optional documents, explicit Treatment-withdrawal consequences, history | Planned | — |
-| `/patient/profile` | Two unrelated cards; raw FHIR error class shown | Identity header, read-only details with source note, editable preferences | Planned | — |
-| `/patient/notifications` | Plain list | Unread markers, mark read, open link | Planned | — |
+| `/patient` (dashboard) | Metric cards showed `…` while loading; no single next action; plan and task lists repeated other pages | Greeting, a "next step" card derived from real task data, today and upcoming tasks with inline start/complete, care plan overview, care team summary, consent summary, recent updates | ✅ | U, B |
+| `/patient` (onboarding) | 8 mixed steps; label grid read in the wrong order (`grid-cols-4`); no "who acts next" | 7-stage journey mapped 1:1 to server states, sub-steps for the information form, a "what happens next / who is responsible" panel, distinct rejected and cancelled states | ✅ | U, B |
+| `/patient/care-plans` | Plan status mislabeled (see §1.1) | Correct plan status vocabulary, period, real task progress | ✅ | B |
+| `/patient/care-plans/:id` | Status mislabeled; patient and clinician layouts identical | Patient-friendly summary, goals, tasks with start/complete | ✅ | B |
+| `/patient/goals` | Raw lowercase status; flat list | Grouped by care plan, status badge, target date; no invented progress | ✅ | B |
+| `/patient/tasks` | Only "to do / completed"; no start action | Overdue, due today, upcoming, in progress, no due date, completed; start + complete actions (API-supported) | ✅ | U, B |
+| `/patient/care-team` | Generic stethoscope icon for everyone | Initial avatars, responsibility, since-date | ✅ | B |
+| `/patient/consent` | Equal treatment of required and optional documents; withdrawal consequences generic; SHA-256 hash shown prominently | Summary of required and optional status, collapsible full text, neutral Accept/Decline for optional documents, explicit Treatment-withdrawal consequences, history | ✅ | U, B |
+| `/patient/profile` | Two unrelated cards; raw FHIR error class shown | Identity header, read-only details with source note, editable preferences | ✅ | B |
+| `/patient/notifications` | Plain list | Unread markers, mark read, open link | ✅ | B |
 
 ### Clinician portal
 
 | Route | Problems found | Improvements | Impl. | Test |
 |---|---|---|---|---|
-| `/clinician` | Four equal cards; "needs attention" items not distinguished | KPI strip, a care-plan status distribution bar (real counts), attention list, activity timeline | Planned | — |
-| `/clinician/patients` | Acceptable table; care team as comma-joined text | Consistent table styling, avatar and name cell, filter bar with reset | Planned | — |
-| `/clinician/patients/:id` | Header showed only name, email and status; no consent visibility | Persistent patient context header (status, onboarding, care team, Treatment-consent state), consent restriction banner, tabs | Planned | — |
-| `/clinician/care-plans` | Card grid; status mislabeled | Status tabs, list rows with progress | Planned | — |
-| `/clinician/care-plans/:id` | No confirmation for revoke/complete; 409 conflicts shown as a raw toast; no consent warning | Confirmations, conflict-recovery banner with reload, consent-aware disabled write actions (server still enforces), structured goals and tasks | Planned | — |
-| `/clinician/onboarding` | Fine | Restyled table | Planned | — |
-| `/clinician/activity` | Flat list with lowercase enums | Timeline with readable labels | Planned | — |
+| `/clinician` | Four equal cards; "needs attention" items not distinguished | KPI strip, a care-plan status distribution bar (real counts), attention list, activity timeline | ✅ | U, B |
+| `/clinician/patients` | Acceptable table; care team as comma-joined text | Consistent table styling, avatar and name cell, filter bar with reset | ✅ | U |
+| `/clinician/patients/:id` | Header showed only name, email and status; no consent visibility | Persistent patient context header (status, onboarding, care team, Treatment-consent state), consent restriction banner, tabs | ✅ | B |
+| `/clinician/care-plans` | Card grid; status mislabeled | Status tabs, list rows with progress | ✅ | — |
+| `/clinician/care-plans/:id` | No confirmation for revoke/complete; 409 conflicts shown as a raw toast; no consent warning | Confirmations, conflict-recovery banner with reload, consent-aware disabled write actions (server still enforces), structured goals and tasks | ✅ | U, B |
+| `/clinician/onboarding` | Fine | Restyled table | ✅ | — |
+| `/clinician/activity` | Flat list with lowercase enums | Timeline with readable labels | ✅ | — |
 
 ### Care coordinator portal
 
 | Route | Problems found | Improvements | Impl. | Test |
 |---|---|---|---|---|
-| `/coordinator` | Six equal cards all linking to the unfiltered queue | Onboarding pipeline with stage counts linking to the filtered queue (URL `?filter=`), attention list, activity | Planned | — |
-| `/coordinator/onboarding` | Filter not addressable by URL | Filter and search synced to URL, pipeline-style tabs | Planned | — |
-| `/coordinator/onboarding/:id` | All decisions in the header; activation without confirmation; raw enum values (`female`, `EMAIL`) | Review workspace: submitted data with readable labels, activation-readiness checklist, timeline, decision panel with distinct approve, request-corrections and reject actions, activation confirmation | Planned | — |
-| `/coordinator/invitations` | Acceptable | Restyled table, revoke confirmation, expiry hint | Planned | — |
-| `/coordinator/patients`, `/:id` | As clinician | As clinician; coordinator can manage the care team | Planned | — |
-| `/coordinator/care-team` | Generic directory | Directory with an "unassigned" indicator | Planned | — |
+| `/coordinator` | Six equal cards all linking to the unfiltered queue | Onboarding pipeline with stage counts linking to the filtered queue (URL `?filter=`), attention list, activity | ✅ | U, B |
+| `/coordinator/onboarding` | Filter not addressable by URL | Filter and search synced to URL, pipeline-style tabs | ✅ | U, B |
+| `/coordinator/onboarding/:id` | All decisions in the header; activation without confirmation; raw enum values (`female`, `EMAIL`) | Review workspace: submitted data with readable labels, activation-readiness checklist, timeline, decision panel with distinct approve, request-corrections and reject actions, activation confirmation | ✅ | B |
+| `/coordinator/invitations` | Acceptable | Restyled table, revoke confirmation, expiry hint | ✅ | — |
+| `/coordinator/patients`, `/:id` | As clinician | As clinician; coordinator can manage the care team | ✅ | B |
+| `/coordinator/care-team` | Generic directory | Directory with an "unassigned" indicator | ✅ | B |
 
 ### Administrator portal
 
 | Route | Problems found | Improvements | Impl. | Test |
 |---|---|---|---|---|
-| `/admin` | FHIR shown as raw `ok`; no grouping | System status panel (healthy/degraded/unavailable), role distribution bar, account status, attention items | Planned | — |
-| `/admin/users` | No status filter (API supports it) | Status filter, avatar cell, role badges, reset filters | Planned | — |
-| `/admin/organizations` | Raw slug | Organization rows with member breakdown | Planned | — |
-| `/admin/audit` | Outcome filter only; metadata never visible; "Declined" for denial | Action, outcome and date-range filters (existing API), expandable redacted metadata, correct outcome vocabulary | Planned | — |
-| `/admin/health` | Raw keys and values (`database up`) | Service tiles with clear states, outbox counts, failed events with safe retry feedback, last-checked time | Planned | — |
-| `/admin/consent-documents` | Version cards dense | Version history, preview, material-change warning before publishing | Planned | — |
-| `/admin/notifications` | Raw kinds | Readable labels | Planned | — |
-| `/admin/invitations` | As coordinator | As coordinator | Planned | — |
+| `/admin` | FHIR shown as raw `ok`; no grouping | System status panel (healthy/degraded/unavailable), role distribution bar, account status, attention items | ✅ | U, B |
+| `/admin/users` | No status filter (API supports it) | Status filter, avatar cell, role badges, reset filters | ✅ | B |
+| `/admin/organizations` | Raw slug | Organization rows with member breakdown | ✅ | — |
+| `/admin/audit` | Outcome filter only; metadata never visible; "Declined" for denial | Action, outcome and date-range filters (existing API), expandable redacted metadata, correct outcome vocabulary | ✅ | B |
+| `/admin/health` | Raw keys and values (`database up`) | Service tiles with clear states, outbox counts, failed events with safe retry feedback, last-checked time | ✅ | B |
+| `/admin/consent-documents` | Version cards dense | Version history, preview, material-change warning before publishing | ✅ | B |
+| `/admin/notifications` | Raw kinds | Readable labels | ✅ | — |
+| `/admin/invitations` | As coordinator | As coordinator | ✅ | — |
 
 ## 4. Cross-cutting findings
 
