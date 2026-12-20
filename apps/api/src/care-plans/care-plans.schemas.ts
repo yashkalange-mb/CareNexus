@@ -19,7 +19,13 @@ export const createPlanSchema = Joi.object<CreatePlanInput>({
   title: title.required(),
   description: longText,
   periodStart: ymd,
-  periodEnd: ymd.when('periodStart', { is: Joi.exist(), then: Joi.string().min(Joi.ref('periodStart')) }),
+  // YYYY-MM-DD strings sort like dates. (string().min(ref) would compare lengths and reject every pair.)
+  periodEnd: ymd.custom((value: string, helpers) => {
+    const start = (helpers.state.ancestors[0] as Partial<CreatePlanInput>).periodStart;
+    return start && value < start
+      ? helpers.message({ custom: '"periodEnd" must be on or after "periodStart"' })
+      : value;
+  }),
 });
 
 export type UpdatePlanInput = Partial<Omit<CreatePlanInput, 'patientProfileId'>>;
