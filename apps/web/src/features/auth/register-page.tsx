@@ -1,10 +1,12 @@
 import { joiResolver } from '@hookform/resolvers/joi';
 import Joi from 'joi';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useNavigate } from 'react-router';
 import { FormError } from '@/components/feedback/form-error';
 import { FormField } from '@/components/forms/form-field';
+import { PasswordInput } from '@/components/forms/password-input';
+import { PasswordRequirements } from '@/components/forms/password-requirements';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -12,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { confirmPasswordField, emailField, newPasswordField, requiredText } from '@/lib/validation';
 import { errorMessage } from '@/services/api-error';
 import { authService } from '@/services/auth.service';
-import { AuthLayout } from './auth-layout';
+import { AuthLayout, AuthLink } from './auth-layout';
 
 interface RegisterForm {
   fullName: string;
@@ -36,6 +38,7 @@ export function RegisterPage() {
     resolver: joiResolver(schema),
     defaultValues: { fullName: '', email: '', password: '', confirmPassword: '', acceptTerms: false },
   });
+  const password = useWatch({ control, name: 'password' });
 
   const onSubmit = handleSubmit(async ({ fullName, email, password }) => {
     setServerError(undefined);
@@ -50,17 +53,14 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Create your account"
-      description="Creating an account does not give access to any organization. Your care provider will invite you or grant access."
+      description="An account on its own doesn't connect you to a care organization. Your care provider will invite you or grant access."
       footer={
-        <>
-          Already registered?{' '}
-          <Link className="font-medium text-primary underline-offset-4 hover:underline" to="/login">
-            Sign in
-          </Link>
-        </>
+        <p>
+          Already registered? <AuthLink to="/login">Sign in</AuthLink>
+        </p>
       }
     >
-      <form onSubmit={onSubmit} noValidate className="grid gap-4">
+      <form onSubmit={onSubmit} noValidate className="grid gap-5">
         <FormError message={serverError} />
         <FormField label="Full name" error={formState.errors.fullName?.message} required>
           {(a) => <Input autoComplete="name" {...a} {...register('fullName')} />}
@@ -71,25 +71,27 @@ export function RegisterPage() {
         <FormField
           label="Password"
           error={formState.errors.password?.message}
-          description="At least 12 characters, including a letter and a digit."
+          description={<PasswordRequirements value={password} />}
           required
         >
-          {(a) => <Input type="password" autoComplete="new-password" {...a} {...register('password')} />}
+          {(a) => <PasswordInput autoComplete="new-password" {...a} {...register('password')} />}
         </FormField>
         <FormField label="Confirm password" error={formState.errors.confirmPassword?.message} required>
-          {(a) => <Input type="password" autoComplete="new-password" {...a} {...register('confirmPassword')} />}
+          {(a) => <PasswordInput autoComplete="new-password" {...a} {...register('confirmPassword')} />}
         </FormField>
         <div className="grid gap-1.5">
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             <Controller
               control={control}
               name="acceptTerms"
               render={({ field }) => (
                 <Checkbox
                   id="acceptTerms"
+                  className="mt-0.5"
                   checked={field.value}
                   onCheckedChange={(v) => field.onChange(v === true)}
                   aria-invalid={Boolean(formState.errors.acceptTerms)}
+                  aria-describedby={formState.errors.acceptTerms ? 'acceptTerms-error' : undefined}
                 />
               )}
             />
@@ -98,13 +100,13 @@ export function RegisterPage() {
             </Label>
           </div>
           {formState.errors.acceptTerms && (
-            <p role="alert" className="text-sm text-destructive">
+            <p id="acceptTerms-error" role="alert" className="text-sm text-destructive">
               {formState.errors.acceptTerms.message}
             </p>
           )}
         </div>
-        <Button type="submit" disabled={formState.isSubmitting}>
-          {formState.isSubmitting ? 'Creating account…' : 'Create account'}
+        <Button type="submit" size="lg" loading={formState.isSubmitting}>
+          Create account
         </Button>
       </form>
     </AuthLayout>

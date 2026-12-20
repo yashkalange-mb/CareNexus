@@ -1,17 +1,19 @@
 import { joiResolver } from '@hookform/resolvers/joi';
 import Joi from 'joi';
+import { LinkIcon } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { FormError } from '@/components/feedback/form-error';
 import { FormField } from '@/components/forms/form-field';
+import { PasswordInput } from '@/components/forms/password-input';
+import { PasswordRequirements } from '@/components/forms/password-requirements';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { confirmPasswordField, newPasswordField } from '@/lib/validation';
 import { errorMessage } from '@/services/api-error';
 import { authService } from '@/services/auth.service';
-import { AuthLayout } from './auth-layout';
+import { AuthLayout, AuthLink, AuthStatusIcon } from './auth-layout';
 
 interface ResetForm {
   newPassword: string;
@@ -32,10 +34,11 @@ export function ResetPasswordPage() {
   const navigate = useNavigate();
   const [token] = useState(readToken);
   const [serverError, setServerError] = useState<string>();
-  const { register, handleSubmit, formState } = useForm<ResetForm>({
+  const { register, control, handleSubmit, formState } = useForm<ResetForm>({
     resolver: joiResolver(schema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
+  const password = useWatch({ control, name: 'newPassword' });
 
   const onSubmit = handleSubmit(async ({ newPassword }) => {
     if (!token) return;
@@ -43,43 +46,55 @@ export function ResetPasswordPage() {
     try {
       await authService.resetPassword(token, newPassword);
       window.history.replaceState(null, '', window.location.pathname);
-      toast.success('Password updated. Sign in with your new password.');
+      toast.success('Password updated', { description: 'Sign in with your new password.' });
       navigate('/login', { replace: true });
     } catch (e) {
       setServerError(errorMessage(e));
     }
   });
 
+  if (!token) {
+    return (
+      <AuthLayout
+        icon={
+          <AuthStatusIcon tone="warning">
+            <LinkIcon />
+          </AuthStatusIcon>
+        }
+        title="This reset link is incomplete"
+        description="The link may have been cut off when it was copied, or it has already been used. Request a new link to continue."
+        footer={<AuthLink to="/login">Back to sign in</AuthLink>}
+      >
+        <Button asChild size="lg" className="w-full">
+          <Link to="/forgot-password">Request a new link</Link>
+        </Button>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout
       title="Choose a new password"
-      footer={
-        <Link className="text-primary underline-offset-4 hover:underline" to="/forgot-password">
-          Request a new link
-        </Link>
-      }
+      description="Signing in with the new password ends your other sessions."
+      footer={<AuthLink to="/forgot-password">Request a new link</AuthLink>}
     >
-      {!token ? (
-        <FormError message="This reset link is incomplete. Request a new link." />
-      ) : (
-        <form onSubmit={onSubmit} noValidate className="grid gap-4">
-          <FormError message={serverError} />
-          <FormField
-            label="New password"
-            error={formState.errors.newPassword?.message}
-            description="At least 12 characters, including a letter and a digit."
-            required
-          >
-            {(a) => <Input type="password" autoComplete="new-password" {...a} {...register('newPassword')} />}
-          </FormField>
-          <FormField label="Confirm new password" error={formState.errors.confirmPassword?.message} required>
-            {(a) => <Input type="password" autoComplete="new-password" {...a} {...register('confirmPassword')} />}
-          </FormField>
-          <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Saving…' : 'Update password'}
-          </Button>
-        </form>
-      )}
+      <form onSubmit={onSubmit} noValidate className="grid gap-5">
+        <FormError message={serverError} />
+        <FormField
+          label="New password"
+          error={formState.errors.newPassword?.message}
+          description={<PasswordRequirements value={password} />}
+          required
+        >
+          {(a) => <PasswordInput autoComplete="new-password" autoFocus {...a} {...register('newPassword')} />}
+        </FormField>
+        <FormField label="Confirm new password" error={formState.errors.confirmPassword?.message} required>
+          {(a) => <PasswordInput autoComplete="new-password" {...a} {...register('confirmPassword')} />}
+        </FormField>
+        <Button type="submit" size="lg" loading={formState.isSubmitting}>
+          Update password
+        </Button>
+      </form>
     </AuthLayout>
   );
 }

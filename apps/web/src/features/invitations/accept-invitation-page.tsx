@@ -1,18 +1,21 @@
 import { joiResolver } from '@hookform/resolvers/joi';
 import Joi from 'joi';
+import { LinkIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/app/providers/auth-context';
 import { FormError } from '@/components/feedback/form-error';
 import { FullPageLoader } from '@/components/feedback/page-states';
 import { FormField } from '@/components/forms/form-field';
+import { PasswordInput } from '@/components/forms/password-input';
+import { PasswordRequirements } from '@/components/forms/password-requirements';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AuthLayout } from '@/features/auth/auth-layout';
+import { AuthLayout, AuthLink, AuthStatusIcon } from '@/features/auth/auth-layout';
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { confirmPasswordField, emailField, newPasswordField } from '@/lib/validation';
 import { errorMessage } from '@/services/api-error';
@@ -53,6 +56,7 @@ export function AcceptInvitationPage() {
     resolver: joiResolver(newAccountSchema),
     defaultValues: { password: '', confirmPassword: '', acceptTerms: false },
   });
+  const newPassword = useWatch({ control: newAccount.control, name: 'password' });
   const signIn = useForm<SignInForm>({
     resolver: joiResolver(signInSchema),
     defaultValues: { email: '', password: '' },
@@ -92,15 +96,22 @@ export function AcceptInvitationPage() {
   if (!token || invitation.error) {
     return (
       <AuthLayout
-        title="Invitation unavailable"
-        footer={
-          <Link className="text-primary underline-offset-4 hover:underline" to="/login">
-            Go to sign in
-          </Link>
+        icon={
+          <AuthStatusIcon tone="warning">
+            <LinkIcon />
+          </AuthStatusIcon>
         }
+        title="This invitation can't be used"
+        description="Invitation links work once and expire. The link may also have been cut off when it was copied."
+        footer={<AuthLink to="/login">Go to sign in</AuthLink>}
       >
         <FormError message={invitation.error?.message ?? 'This invitation link is incomplete.'} />
-        <p className="mt-4 text-sm text-muted-foreground">Ask your care coordinator to send a new invitation.</p>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Ask your care coordinator to send a new invitation. If you already accepted it, sign in instead.
+        </p>
+        <Button asChild variant="outline" size="lg" className="mt-6 w-full">
+          <Link to="/login">Sign in</Link>
+        </Button>
       </AuthLayout>
     );
   }
@@ -110,11 +121,22 @@ export function AcceptInvitationPage() {
   return (
     <AuthLayout
       title={`Join ${inv.organizationName}`}
-      description={`Hello ${inv.givenName}. This invitation was sent to ${inv.email}. Accepting connects you to ${inv.organizationName} on CareNexus.`}
+      description={
+        <>
+          Hello {inv.givenName}. This invitation was sent to{' '}
+          <span className="font-medium text-foreground">{inv.email}</span>. Accepting connects you to{' '}
+          {inv.organizationName} on CareNexus.
+        </>
+      }
+      footer={
+        <p>
+          Not you? Ignore this invitation, or contact {inv.organizationName}.
+        </p>
+      }
     >
       <FormError message={serverError} />
       {inv.accountExists ? (
-        <form onSubmit={acceptExisting} noValidate className="mt-2 grid gap-4">
+        <form onSubmit={acceptExisting} noValidate className="mt-2 grid gap-5">
           {inv.signedInAsInvitee ? (
             <p className="text-sm text-muted-foreground">You're signed in with the invited account.</p>
           ) : (
@@ -124,38 +146,40 @@ export function AcceptInvitationPage() {
                 {(a) => <Input type="email" autoComplete="email" {...a} {...signIn.register('email')} />}
               </FormField>
               <FormField label="Password" error={signIn.formState.errors.password?.message} required>
-                {(a) => (
-                  <Input type="password" autoComplete="current-password" {...a} {...signIn.register('password')} />
-                )}
+                {(a) => <PasswordInput autoComplete="current-password" {...a} {...signIn.register('password')} />}
               </FormField>
             </>
           )}
-          <Button type="submit" disabled={signIn.formState.isSubmitting}>
-            {signIn.formState.isSubmitting ? 'Accepting…' : 'Accept invitation'}
+          <Button type="submit" size="lg" loading={signIn.formState.isSubmitting}>
+            Accept invitation
           </Button>
         </form>
       ) : (
-        <form onSubmit={acceptNew} noValidate className="mt-2 grid gap-4">
+        <form onSubmit={acceptNew} noValidate className="mt-2 grid gap-5">
           <FormField
             label="Create a password"
             error={newAccount.formState.errors.password?.message}
-            description="At least 12 characters, including a letter and a digit."
+            description={<PasswordRequirements value={newPassword} />}
             required
           >
-            {(a) => <Input type="password" autoComplete="new-password" {...a} {...newAccount.register('password')} />}
+            {(a) => <PasswordInput autoComplete="new-password" {...a} {...newAccount.register('password')} />}
           </FormField>
           <FormField label="Confirm password" error={newAccount.formState.errors.confirmPassword?.message} required>
-            {(a) => (
-              <Input type="password" autoComplete="new-password" {...a} {...newAccount.register('confirmPassword')} />
-            )}
+            {(a) => <PasswordInput autoComplete="new-password" {...a} {...newAccount.register('confirmPassword')} />}
           </FormField>
           <div className="grid gap-1.5">
-            <div className="flex items-start gap-2">
+            <div className="flex items-start gap-2.5">
               <Controller
                 control={newAccount.control}
                 name="acceptTerms"
                 render={({ field }) => (
-                  <Checkbox id="inv-terms" checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                  <Checkbox
+                    id="inv-terms"
+                    className="mt-0.5"
+                    checked={field.value}
+                    onCheckedChange={(v) => field.onChange(v === true)}
+                    aria-invalid={Boolean(newAccount.formState.errors.acceptTerms)}
+                  />
                 )}
               />
               <Label htmlFor="inv-terms" className="text-sm leading-snug font-normal">
@@ -168,8 +192,8 @@ export function AcceptInvitationPage() {
               </p>
             )}
           </div>
-          <Button type="submit" disabled={newAccount.formState.isSubmitting}>
-            {newAccount.formState.isSubmitting ? 'Creating account…' : 'Accept and create account'}
+          <Button type="submit" size="lg" loading={newAccount.formState.isSubmitting}>
+            Accept and create account
           </Button>
         </form>
       )}
