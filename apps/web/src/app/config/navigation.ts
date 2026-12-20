@@ -1,6 +1,5 @@
 import {
   Activity,
-  Bell,
   Building2,
   ClipboardCheck,
   ClipboardList,
@@ -58,7 +57,6 @@ export const NAVIGATION_GROUPS: Record<Role, NavGroup[]> = {
       items: [
         { label: 'Consent & privacy', to: '/patient/consent', icon: FileCheck2, keywords: 'withdraw agree' },
         { label: 'My profile', to: '/patient/profile', icon: UserCircle, keywords: 'phone language contact' },
-        { label: 'Notifications', to: '/patient/notifications', icon: Bell, keywords: 'updates inbox' },
       ],
     },
   ],
@@ -74,10 +72,7 @@ export const NAVIGATION_GROUPS: Record<Role, NavGroup[]> = {
     },
     {
       label: 'Updates',
-      items: [
-        { label: 'Activity', to: '/clinician/activity', icon: Activity, keywords: 'history' },
-        { label: 'Notifications', to: '/clinician/notifications', icon: Bell, keywords: 'inbox' },
-      ],
+      items: [{ label: 'Activity', to: '/clinician/activity', icon: Activity, keywords: 'history' }],
     },
   ],
   COORDINATOR: [
@@ -98,10 +93,7 @@ export const NAVIGATION_GROUPS: Record<Role, NavGroup[]> = {
     },
     {
       label: 'Updates',
-      items: [
-        { label: 'Activity', to: '/coordinator/activity', icon: Activity, keywords: 'history' },
-        { label: 'Notifications', to: '/coordinator/notifications', icon: Bell, keywords: 'inbox' },
-      ],
+      items: [{ label: 'Activity', to: '/coordinator/activity', icon: Activity, keywords: 'history' }],
     },
   ],
   ADMIN: [
@@ -138,13 +130,6 @@ export const NAVIGATION: Record<Role, NavItem[]> = Object.fromEntries(
 
 /** Mobile bottom bar for the patient portal: the most frequent destinations. */
 export const PATIENT_BOTTOM_NAV = ['/patient', '/patient/tasks', '/patient/care-plans', '/patient/consent'];
-
-/** Roles whose portal includes a personal notifications inbox. */
-export const INBOX_PATH: Partial<Record<Role, string>> = {
-  PATIENT: '/patient/notifications',
-  CLINICIAN: '/clinician/notifications',
-  COORDINATOR: '/coordinator/notifications',
-};
 
 export const ROLE_LABEL: Record<Role, string> = {
   PATIENT: 'Patient',

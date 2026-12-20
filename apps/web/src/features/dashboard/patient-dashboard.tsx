@@ -1,4 +1,4 @@
-import { ArrowRight, Bell, CalendarCheck2, CheckCircle2, ClipboardList, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, CalendarCheck2, CheckCircle2, ClipboardList, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/app/providers/auth-context';
@@ -13,14 +13,12 @@ import { CarePlanCards } from '@/features/care-plans/care-plan-list';
 import { groupTasks, isOpenTask, PatientTaskActions, TaskList } from '@/features/care-plans/task-list';
 import { usePatientTaskActions } from '@/features/care-plans/use-task-actions';
 import { PatientOnboardingPage } from '@/features/onboarding/patient-onboarding-page';
-import { useAsyncResource } from '@/hooks/use-async-resource';
 import { usePatientCarePlans, usePatientTasks } from '@/hooks/use-care-plans';
 import { useConsentHistory, useMyOnboarding } from '@/hooks/use-onboarding';
 import { useCareTeam } from '@/hooks/use-patients';
-import { firstName, formatRelative, formatToday, greeting, localISODate, pluralize } from '@/lib/format';
+import { firstName, formatToday, greeting, localISODate, pluralize } from '@/lib/format';
 import { RESPONSIBILITY_LABEL } from '@/lib/labels';
 import { cn } from '@/lib/utils';
-import { notificationService } from '@/services/notification.service';
 import type { CareTask } from '@/types/care-plans';
 import type { ConsentStatus } from '@/types/onboarding';
 
@@ -116,7 +114,6 @@ function PatientDashboard({ patientId }: { patientId: string }) {
   const tasks = usePatientTasks();
   const team = useCareTeam(patientId);
   const consent = useConsentHistory();
-  const notifications = useAsyncResource('notifications:recent', (s) => notificationService.list(1, 4, undefined, s));
   const { start, complete } = usePatientTaskActions(tasks.setData, () => tasks.refresh(true));
 
   const today = localISODate();
@@ -264,36 +261,6 @@ function PatientDashboard({ patientId }: { patientId: string }) {
                       <span className="truncate">{d.title}</span>
                     </span>
                     <StatusBadge domain="consent" status={d.status} size="sm" />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SideCard>
-
-          <SideCard title="Recent updates" to="/patient/notifications" linkLabel="All notifications">
-            {notifications.error ? (
-              <p className="text-sm text-muted-foreground">Updates couldn't be loaded right now.</p>
-            ) : !notifications.data ? (
-              <Skeleton className="h-16" />
-            ) : notifications.data.items.length === 0 ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Bell className="size-4" aria-hidden /> No updates yet.
-              </p>
-            ) : (
-              <ul className="grid gap-3">
-                {notifications.data.items.map((n) => (
-                  <li key={n.id} className="text-sm">
-                    <p className={cn('flex items-center gap-1.5', n.read ? 'font-medium' : 'font-semibold')}>
-                      {!n.read && (
-                        <>
-                          <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
-                          <span className="sr-only">Unread: </span>
-                        </>
-                      )}
-                      <span className="truncate">{n.title}</span>
-                    </p>
-                    <p className="line-clamp-2 text-muted-foreground">{n.message}</p>
-                    <p className="text-xs text-subtle-foreground">{formatRelative(n.createdAt)}</p>
                   </li>
                 ))}
               </ul>

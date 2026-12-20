@@ -1,14 +1,7 @@
 import { Building2, Menu, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import { Suspense, useCallback, useState, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router';
-import {
-  INBOX_PATH,
-  NAVIGATION,
-  NAVIGATION_GROUPS,
-  PATIENT_BOTTOM_NAV,
-  PORTAL_LABEL,
-  navItemFor,
-} from '@/app/config/navigation';
+import { NAVIGATION, NAVIGATION_GROUPS, PATIENT_BOTTOM_NAV, PORTAL_LABEL, navItemFor } from '@/app/config/navigation';
 import { useAuth } from '@/app/providers/auth-context';
 import { Brand } from '@/components/common/brand';
 import { ErrorBoundary } from '@/components/feedback/error-boundary';
@@ -16,7 +9,6 @@ import { IntegrationBanner } from '@/components/feedback/integration-banner';
 import { FullPageLoader } from '@/components/feedback/page-states';
 import { CommandPalette, useCommandPaletteShortcut } from '@/components/navigation/command-palette';
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav';
-import { NotificationsButton } from '@/components/navigation/notifications-button';
 import { SidebarNav } from '@/components/navigation/sidebar-nav';
 import { ThemeMenu } from '@/components/navigation/theme-menu';
 import { UserMenu } from '@/components/navigation/user-menu';
@@ -75,7 +67,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const role = activeMembership?.role;
   const groups = role ? NAVIGATION_GROUPS[role] : [];
   const current = role ? navItemFor(role, pathname) : undefined;
-  const inbox = role ? INBOX_PATH[role] : undefined;
   const bottomNav =
     role === 'PATIENT' ? NAVIGATION.PATIENT.filter((i) => PATIENT_BOTTOM_NAV.includes(i.to)) : undefined;
 
@@ -190,7 +181,6 @@ export function AppShell({ children }: { children?: ReactNode }) {
           >
             <Search aria-hidden />
           </Button>
-          {inbox && <NotificationsButton to={inbox} />}
           <ThemeMenu />
           <div className="lg:hidden">
             <UserMenu />

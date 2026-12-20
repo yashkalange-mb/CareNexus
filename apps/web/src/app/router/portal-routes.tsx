@@ -33,7 +33,6 @@ const AdminDashboard = lazyNamed(staffDashboards, 'AdminDashboard');
 const ClinicianDashboard = lazyNamed(staffDashboards, 'ClinicianDashboard');
 const CoordinatorDashboard = lazyNamed(staffDashboards, 'CoordinatorDashboard');
 const InvitationsPage = lazyNamed(() => import('@/features/invitations/invitations-page'), 'InvitationsPage');
-const NotificationsPage = lazyNamed(() => import('@/features/notifications/notifications-page'), 'NotificationsPage');
 const ClinicianOnboardingPage = lazyNamed(
   () => import('@/features/onboarding/clinician-onboarding-page'),
   'ClinicianOnboardingPage',
@@ -74,7 +73,6 @@ export const portalRoutes: RouteObject[] = [
     { path: 'tasks', element: <MyTasksPage /> },
     { path: 'care-team', element: <MyCareTeamPage /> },
     { path: 'consent', element: <ConsentPrivacyPage /> },
-    { path: 'notifications', element: <NotificationsPage /> },
   ]),
   portal('CLINICIAN', '/clinician', [
     { index: true, element: <ClinicianDashboard /> },
@@ -111,7 +109,6 @@ export const portalRoutes: RouteObject[] = [
     },
     { path: 'onboarding', element: <ClinicianOnboardingPage /> },
     { path: 'activity', element: <ActivityPage patientLinkBase="/clinician/patients" /> },
-    { path: 'notifications', element: <NotificationsPage /> },
   ]),
   portal('COORDINATOR', '/coordinator', [
     { index: true, element: <CoordinatorDashboard /> },
@@ -132,7 +129,6 @@ export const portalRoutes: RouteObject[] = [
       ),
     },
     { path: 'activity', element: <ActivityPage patientLinkBase="/coordinator/patients" /> },
-    { path: 'notifications', element: <NotificationsPage /> },
   ]),
   portal('ADMIN', '/admin', [
     { index: true, element: <AdminDashboard /> },
