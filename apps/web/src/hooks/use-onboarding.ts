@@ -1,6 +1,6 @@
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { consentService } from '@/services/consent.service';
-import { invitationService, onboardingService } from '@/services/onboarding.service';
+import { invitationService, onboardingService, staffInvitationService } from '@/services/onboarding.service';
 import type { QueueFilter } from '@/types/onboarding';
 
 export const useMyOnboarding = (enabled = true) =>
@@ -22,12 +22,23 @@ export const useOnboardingQueue = (params: {
 export const useOnboardingCase = (id: string | undefined) =>
   useAsyncResource(`onboarding:case:${id}`, (s) => onboardingService.detail(id!, s), { enabled: Boolean(id) });
 
-export const useInvitations = (params: { organizationId?: string; page: number; pageSize: number }) =>
+type InvitationListParams = { organizationId?: string; page: number; pageSize: number; enabled?: boolean };
+
+export const useInvitations = ({ enabled = true, ...params }: InvitationListParams) =>
   useAsyncResource(
     `invitations:${JSON.stringify(params)}`,
     (s) => invitationService.list({ ...params, organizationId: params.organizationId! }, s),
     {
-      enabled: Boolean(params.organizationId),
+      enabled: enabled && Boolean(params.organizationId),
+    },
+  );
+
+export const useStaffInvitations = ({ enabled = true, ...params }: InvitationListParams) =>
+  useAsyncResource(
+    `staff-invitations:${JSON.stringify(params)}`,
+    (s) => staffInvitationService.list({ ...params, organizationId: params.organizationId! }, s),
+    {
+      enabled: enabled && Boolean(params.organizationId),
     },
   );
 

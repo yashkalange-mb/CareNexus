@@ -19,7 +19,7 @@ import { AuthLayout, AuthLink, AuthStatusIcon } from '@/features/auth/auth-layou
 import { useAsyncResource } from '@/hooks/use-async-resource';
 import { confirmPasswordField, emailField, newPasswordField } from '@/lib/validation';
 import { errorMessage } from '@/services/api-error';
-import { invitationService } from '@/services/onboarding.service';
+import { invitationService, staffInvitationService } from '@/services/onboarding.service';
 
 /** The invitation token arrives in the URL fragment (never sent to servers) and is kept in memory only. */
 const readToken = () => window.location.hash.match(/token=([A-Za-z0-9_-]+)/)?.[1] ?? null;
@@ -44,12 +44,29 @@ const signInSchema = Joi.object<SignInForm>({
   password: Joi.string().required().messages({ 'string.empty': 'Enter your password' }),
 });
 
-export function AcceptInvitationPage() {
+/** Each invitation kind has its own API and lands the invitee in its own portal. */
+const KINDS = {
+  patient: {
+    service: invitationService,
+    portal: '/patient',
+    joining: 'Accepting connects you to',
+    askFrom: 'your care coordinator',
+  },
+  clinician: {
+    service: staffInvitationService,
+    portal: '/clinician',
+    joining: 'Accepting adds you as a clinician in',
+    askFrom: 'your organization administrator or care coordinator',
+  },
+} as const;
+
+export function AcceptInvitationPage({ kind = 'patient' }: { kind?: keyof typeof KINDS }) {
+  const { service, portal, joining, askFrom } = KINDS[kind];
   const [token] = useState(readToken);
   const navigate = useNavigate();
   const { login, refresh } = useAuth();
   const [serverError, setServerError] = useState<string>();
-  const invitation = useAsyncResource(`invitation:${token}`, () => invitationService.inspect(token!), {
+  const invitation = useAsyncResource(`invitation:${kind}:${token}`, () => service.inspect(token!), {
     enabled: Boolean(token),
   });
   const newAccount = useForm<NewAccountForm>({
@@ -70,14 +87,14 @@ export function AcceptInvitationPage() {
     } else {
       await refresh();
       toast.success('Invitation accepted.');
-      navigate('/patient', { replace: true });
+      navigate(portal, { replace: true });
     }
   };
 
   const acceptNew = newAccount.handleSubmit(async ({ password }) => {
     setServerError(undefined);
     try {
-      await finish(await invitationService.accept({ token: token!, password, acceptTerms: true }));
+      await finish(await service.accept({ token: token!, password, acceptTerms: true }));
     } catch (e) {
       setServerError(errorMessage(e));
     }
@@ -87,7 +104,7 @@ export function AcceptInvitationPage() {
     setServerError(undefined);
     try {
       if (!invitation.data?.signedInAsInvitee) await login(email.trim(), password);
-      await finish(await invitationService.accept({ token: token! }));
+      await finish(await service.accept({ token: token! }));
     } catch (e) {
       setServerError(errorMessage(e));
     }
@@ -107,7 +124,7 @@ export function AcceptInvitationPage() {
       >
         <FormError message={invitation.error?.message ?? 'This invitation link is incomplete.'} />
         <p className="mt-4 text-sm text-muted-foreground">
-          Ask your care coordinator to send a new invitation. If you already accepted it, sign in instead.
+          Ask {askFrom} to send a new invitation. If you already accepted it, sign in instead.
         </p>
         <Button asChild variant="outline" size="lg" className="mt-6 w-full">
           <Link to="/login">Sign in</Link>
@@ -124,15 +141,11 @@ export function AcceptInvitationPage() {
       description={
         <>
           Hello {inv.givenName}. This invitation was sent to{' '}
-          <span className="font-medium text-foreground">{inv.email}</span>. Accepting connects you to{' '}
-          {inv.organizationName} on CareNexus.
+          <span className="font-medium text-foreground">{inv.email}</span>. {joining} {inv.organizationName} on
+          CareNexus.
         </>
       }
-      footer={
-        <p>
-          Not you? Ignore this invitation, or contact {inv.organizationName}.
-        </p>
-      }
+      footer={<p>Not you? Ignore this invitation, or contact {inv.organizationName}.</p>}
     >
       <FormError message={serverError} />
       {inv.accountExists ? (

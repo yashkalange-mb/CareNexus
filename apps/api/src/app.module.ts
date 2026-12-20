@@ -25,6 +25,7 @@ import { OnboardingModule } from './onboarding/onboarding.module';
 import { OutboxModule } from './outbox/outbox.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PatientsModule } from './patients/patients.module';
+import { StaffInvitationsModule } from './staff-invitations/staff-invitations.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { PatientsModule } from './patients/patients.module';
     CarePlansModule,
     ConsentModule,
     OnboardingModule,
+    StaffInvitationsModule,
     AdminModule,
     DashboardModule,
     HealthModule,

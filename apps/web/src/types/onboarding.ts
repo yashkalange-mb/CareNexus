@@ -85,6 +85,26 @@ export interface Invitation {
   createdAt: string;
 }
 
+export interface StaffInvitation {
+  id: string;
+  role: 'CLINICIAN';
+  name: string;
+  email: string;
+  status: Invitation['status'];
+  deliveryStatus: Invitation['deliveryStatus'];
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** What the public accept page learns from a valid invitation token. */
+export interface InvitationPreview {
+  organizationName: string;
+  givenName: string;
+  email: string;
+  accountExists: boolean;
+  signedInAsInvitee: boolean;
+}
+
 export interface ConsentDocument {
   documentId: string;
   type: string;

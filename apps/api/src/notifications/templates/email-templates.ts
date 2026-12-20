@@ -71,6 +71,19 @@ export const EmailTemplates = {
     };
   },
 
+  staffInvitation(url: string, organizationName: string, role: 'CLINICIAN', ttlHours: number): Rendered {
+    const roleLabel = { CLINICIAN: 'a clinician' }[role];
+    const lines = [
+      `${organizationName} has invited you to join its CareNexus workspace as ${roleLabel}.`,
+      `The invitation link expires in ${ttlHours} hours and can be used once.`,
+    ];
+    return {
+      subject: `You are invited to join ${organizationName} on CareNexus`,
+      text: `${lines.join('\n\n')}\n\n${url}`,
+      html: layout('You are invited', lines, { label: 'Accept invitation', url }),
+    };
+  },
+
   /** Generic in-app notification mirror: no clinical content, only a prompt to sign in. */
   accountUpdate(headline: string, portalUrl: string): Rendered {
     const lines = [headline, 'Sign in to CareNexus to see the details.'];

@@ -40,6 +40,9 @@ export const POLICIES = {
   // Invitations and onboarding
   'invitation.create': { ADMIN: 'organization', COORDINATOR: 'organization' },
   'invitation.read': { ADMIN: 'organization', COORDINATOR: 'organization' },
+  // Staff invitations grant only the CLINICIAN role, so coordinators cannot use them to escalate privileges.
+  'staffInvitation.create': { ADMIN: 'organization', COORDINATOR: 'organization' },
+  'staffInvitation.read': { ADMIN: 'organization', COORDINATOR: 'organization' },
   'onboarding.queue.read': { COORDINATOR: 'organization' },
   'onboarding.case.read': { COORDINATOR: 'organization', CLINICIAN: 'careTeam', PATIENT: 'self' },
   'onboarding.case.update': { PATIENT: 'self' },

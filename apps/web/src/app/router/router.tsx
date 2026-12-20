@@ -50,6 +50,7 @@ export const routes = [
       { path: '/forgot-password', element: publicPage(<ForgotPasswordPage />) },
       { path: '/reset-password', element: publicPage(<ResetPasswordPage />) },
       { path: '/invitations/accept', element: publicPage(<AcceptInvitationPage />) },
+      { path: '/invitations/staff/accept', element: publicPage(<AcceptInvitationPage kind="clinician" />) },
       {
         element: (
           <RequireAuth>

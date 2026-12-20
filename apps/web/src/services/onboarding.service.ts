@@ -1,5 +1,13 @@
 import type { Page } from '@/types/api';
-import type { Invitation, OnboardingCase, OnboardingDraft, QueueFilter, QueueItem } from '@/types/onboarding';
+import type {
+  Invitation,
+  InvitationPreview,
+  OnboardingCase,
+  OnboardingDraft,
+  QueueFilter,
+  QueueItem,
+  StaffInvitation,
+} from '@/types/onboarding';
 import { apiClient } from './api-client';
 
 export const onboardingService = {
@@ -64,13 +72,7 @@ export const invitationService = {
   async revoke(id: string): Promise<Invitation> {
     return (await apiClient.post<Invitation>(`/invitations/${id}/revoke`)).data;
   },
-  async inspect(token: string): Promise<{
-    organizationName: string;
-    givenName: string;
-    email: string;
-    accountExists: boolean;
-    signedInAsInvitee: boolean;
-  }> {
+  async inspect(token: string): Promise<InvitationPreview> {
     return (await apiClient.post('/invitations/inspect', { token })).data;
   },
   async accept(input: {
@@ -79,5 +81,39 @@ export const invitationService = {
     acceptTerms?: boolean;
   }): Promise<{ status: string; requiresEmailVerification: boolean; email: string }> {
     return (await apiClient.post('/invitations/accept', input)).data;
+  },
+};
+
+/** Invitations that grant a staff role (currently clinicians) when accepted. */
+export const staffInvitationService = {
+  async list(
+    params: { organizationId: string; page: number; pageSize: number },
+    signal?: AbortSignal,
+  ): Promise<Page<StaffInvitation>> {
+    return (await apiClient.get<Page<StaffInvitation>>('/staff-invitations', { params, signal })).data;
+  },
+  async create(input: {
+    organizationId: string;
+    givenName: string;
+    familyName: string;
+    email: string;
+  }): Promise<StaffInvitation> {
+    return (await apiClient.post<StaffInvitation>('/staff-invitations', { ...input, role: 'CLINICIAN' })).data;
+  },
+  async resend(id: string): Promise<StaffInvitation> {
+    return (await apiClient.post<StaffInvitation>(`/staff-invitations/${id}/resend`)).data;
+  },
+  async revoke(id: string): Promise<StaffInvitation> {
+    return (await apiClient.post<StaffInvitation>(`/staff-invitations/${id}/revoke`)).data;
+  },
+  async inspect(token: string): Promise<InvitationPreview & { role: 'CLINICIAN' }> {
+    return (await apiClient.post('/staff-invitations/inspect', { token })).data;
+  },
+  async accept(input: {
+    token: string;
+    password?: string;
+    acceptTerms?: boolean;
+  }): Promise<{ role: 'CLINICIAN'; requiresEmailVerification: boolean; email: string }> {
+    return (await apiClient.post('/staff-invitations/accept', input)).data;
   },
 };
