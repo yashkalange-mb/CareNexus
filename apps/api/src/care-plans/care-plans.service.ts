@@ -174,6 +174,17 @@ export class CarePlansService {
   async transition(actor: Actor, planId: string, to: CarePlanStatus): Promise<CarePlanDetail> {
     const { rec, ctx } = await this.loadPlan(actor, planId, 'carePlan.write');
     if (!canTransitionPlan(rec.status, to)) throw invalidTransition(rec.status, to);
+    if (to === 'COMPLETED') {
+      // A plan is finished only when its work is: every task done or cancelled.
+      const open = await this.dataSource
+        .getRepository(CarePlanItem)
+        .count({ where: { carePlanId: rec.id, kind: 'TASK', status: In(['REQUESTED', 'IN_PROGRESS']) } });
+      if (open) {
+        throw conflict(
+          `Complete or cancel the ${open} open task${open === 1 ? '' : 's'} before completing this care plan`,
+        );
+      }
+    }
     const saved = await this.fhir.update(
       'CarePlan',
       rec.fhirId!,

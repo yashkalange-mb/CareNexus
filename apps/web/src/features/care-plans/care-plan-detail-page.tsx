@@ -10,6 +10,7 @@ import { DetailSkeleton, EmptyState, ErrorState } from '@/components/feedback/pa
 import { ConfirmDialog } from '@/components/forms/confirm-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -343,9 +344,29 @@ function LifecycleActions({
       setBusy(null);
     }
   };
+  // Mirrors the API rule: a plan is completed only once every task is done or cancelled.
+  const openTasks = plan.tasks.filter((t) => t.status === 'REQUESTED' || t.status === 'IN_PROGRESS').length;
   return (
     <>
       {ACTIONS[plan.status].map((def) => {
+        if (def.action === 'complete' && openTasks > 0) {
+          return (
+            <Tooltip key={def.action}>
+              <TooltipTrigger asChild>
+                {/* A disabled button gets no pointer or focus events, so the wrapper carries the explanation. */}
+                <span tabIndex={0} className="inline-flex rounded-md">
+                  <Button size="sm" variant={def.variant} disabled>
+                    {def.icon}
+                    {def.label}
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                Complete or cancel the {openTasks} open task{openTasks === 1 ? '' : 's'} first
+              </TooltipContent>
+            </Tooltip>
+          );
+        }
         const button = (
           <Button
             key={def.action}

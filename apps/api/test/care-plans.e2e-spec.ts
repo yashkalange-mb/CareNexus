@@ -108,6 +108,33 @@ describe('Care plans, goals and tasks (e2e, MockClient)', () => {
     expect((await medplum.readResource('CarePlan', other.fhirId)).description).toBe('Changed in another system');
   });
 
+  it('a plan cannot be completed while any task is still open; cancelled tasks do not block it', async () => {
+    const plan = (await createPlan(patientA.patientProfileId, 'Completion rule plan').expect(201)).body;
+    await clinician.client.post(`/care-plans/${plan.id}/activate`).expect(200);
+    const addTask = (description: string) =>
+      clinician.client
+        .post(`/care-plans/${plan.id}/tasks`, { description, priority: 'routine', owner: 'CARE_TEAM' })
+        .expect(201);
+    const first = (await addTask('Review blood pressure log')).body;
+    const second = (await addTask('Order kidney function labs')).body;
+
+    const blocked = await clinician.client.post(`/care-plans/${plan.id}/complete`);
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe('CONFLICT');
+    expect(blocked.body.message).toBe('Complete or cancel the 2 open tasks before completing this care plan');
+
+    await clinician.client.patch(`/tasks/${first.id}`, { status: 'IN_PROGRESS' }).expect(200);
+    await clinician.client.patch(`/tasks/${first.id}`, { status: 'COMPLETED' }).expect(200);
+    expect((await clinician.client.post(`/care-plans/${plan.id}/complete`)).body.message).toBe(
+      'Complete or cancel the 1 open task before completing this care plan',
+    );
+    expect((await medplum.readResource('CarePlan', plan.fhirId)).status).toBe('active');
+
+    await clinician.client.patch(`/tasks/${second.id}`, { status: 'CANCELLED' }).expect(200);
+    const done = await clinician.client.post(`/care-plans/${plan.id}/complete`).expect(200);
+    expect(done.body.status).toBe('COMPLETED');
+  });
+
   it('goals and tasks are FHIR resources linked to the plan; patients complete only their own tasks', async () => {
     const plan = (await createPlan(patientA.patientProfileId, 'Activity plan').expect(201)).body;
     const goal = await clinician.client
