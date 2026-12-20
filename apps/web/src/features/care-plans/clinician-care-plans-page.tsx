@@ -1,25 +1,37 @@
+import { ClipboardList } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/app/providers/auth-context';
 import { PageHeader } from '@/components/common/page-header';
+import { Pagination } from '@/components/data/pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/feedback/page-states';
-import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCarePlans } from '@/hooks/use-care-plans';
+import { statusLabel } from '@/lib/status';
 import type { CarePlanStatus } from '@/types/care-plans';
 import { CarePlanCards } from './care-plan-list';
 
+const FILTERS = ['ACTIVE', 'DRAFT', 'ON_HOLD', 'COMPLETED', 'ALL'] as const;
+type Filter = (typeof FILTERS)[number];
+
+const EMPTY: Record<Filter, string> = {
+  ACTIVE: 'No active care plans. Plans appear here once you activate a draft.',
+  DRAFT: 'No drafts. Create a plan from a patient’s record.',
+  ON_HOLD: 'No plans are on hold.',
+  COMPLETED: 'No completed plans yet.',
+  ALL: 'Plans you create for your patients appear here.',
+};
+
 export function ClinicianCarePlansPage() {
   const { activeMembership } = useAuth();
-  const [status, setStatus] = useState<CarePlanStatus | 'ALL'>('ACTIVE');
+  const [status, setStatus] = useState<Filter>('ACTIVE');
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const plans = useCarePlans({
     organizationId: activeMembership?.organizationId,
-    status: status === 'ALL' ? undefined : status,
+    status: status === 'ALL' ? undefined : (status as CarePlanStatus),
     page,
     pageSize,
   });
-  const pages = plans.data ? Math.max(1, Math.ceil(plans.data.total / pageSize)) : 1;
   return (
     <>
       <PageHeader
@@ -29,42 +41,30 @@ export function ClinicianCarePlansPage() {
       <Tabs
         value={status}
         onValueChange={(v) => {
-          setStatus(v as CarePlanStatus | 'ALL');
+          setStatus(v as Filter);
           setPage(1);
         }}
-        className="mb-4"
+        className="mb-5"
       >
-        <TabsList className="h-auto flex-wrap">
-          {(['ACTIVE', 'DRAFT', 'ON_HOLD', 'COMPLETED', 'ALL'] as const).map((s) => (
+        <TabsList className="h-auto max-w-full flex-wrap justify-start" aria-label="Filter by status">
+          {FILTERS.map((s) => (
             <TabsTrigger key={s} value={s}>
-              {s === 'ALL' ? 'All' : s === 'ON_HOLD' ? 'On hold' : s.charAt(0) + s.slice(1).toLowerCase()}
+              {s === 'ALL' ? 'All' : statusLabel('carePlan', s)}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
       {plans.loading && !plans.data ? (
-        <LoadingState rows={3} />
+        <LoadingState rows={3} label="Loading care plans" />
       ) : plans.error ? (
         <ErrorState error={plans.error} onRetry={() => plans.refresh()} />
       ) : plans.data!.items.length === 0 ? (
-        <EmptyState title="No care plans" description="Plans you create for your patients appear here." />
+        <EmptyState icon={ClipboardList} title="No care plans" description={EMPTY[status]} />
       ) : (
-        <>
+        <div className="grid gap-4">
           <CarePlanCards plans={plans.data!.items} linkBase="/clinician/care-plans" showPatient />
-          {pages > 1 && (
-            <div className="mt-4 flex items-center justify-end gap-2 text-sm">
-              <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                Previous
-              </Button>
-              <span>
-                Page {page} of {pages}
-              </span>
-              <Button variant="outline" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                Next
-              </Button>
-            </div>
-          )}
-        </>
+          <Pagination page={page} pageSize={pageSize} total={plans.data!.total} onPageChange={setPage} disabled={plans.loading} />
+        </div>
       )}
     </>
   );

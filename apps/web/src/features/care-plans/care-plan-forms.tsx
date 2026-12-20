@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogClose,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -54,9 +56,11 @@ const planSchema = Joi.object<PlanForm>({
 export function CreateCarePlanDialog({
   patientProfileId,
   onCreated,
+  disabled,
 }: {
   patientProfileId: string;
   onCreated: (plan: CarePlanDetail) => void;
+  disabled?: boolean;
 }) {
   const d = useDialogForm();
   const { register, handleSubmit, formState, reset } = useForm<PlanForm>({
@@ -84,34 +88,43 @@ export function CreateCarePlanDialog({
   return (
     <Dialog open={d.open} onOpenChange={d.setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm">
+        <Button size="sm" disabled={disabled}>
           <Plus aria-hidden /> New care plan
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => formState.isDirty && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>New care plan</DialogTitle>
-          <DialogDescription>The plan starts as a draft; the patient sees it once you activate it.</DialogDescription>
+          <DialogDescription>
+            The plan starts as a draft. The patient sees it only after you activate it.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="grid gap-4">
           <FormError message={d.serverError} />
           <FormField label="Title" error={formState.errors.title?.message} required>
             {(a) => <Input maxLength={200} {...a} {...register('title')} />}
           </FormField>
-          <FormField label="Description" error={formState.errors.description?.message}>
+          <FormField label="Description" error={formState.errors.description?.message} optional>
             {(a) => <Textarea rows={4} maxLength={2000} {...a} {...register('description')} />}
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Start date" error={formState.errors.periodStart?.message}>
+            <FormField label="Start date" error={formState.errors.periodStart?.message} optional>
               {(a) => <Input type="date" {...a} {...register('periodStart')} />}
             </FormField>
-            <FormField label="End date" error={formState.errors.periodEnd?.message}>
+            <FormField label="End date" error={formState.errors.periodEnd?.message} optional>
               {(a) => <Input type="date" {...a} {...register('periodEnd')} />}
             </FormField>
           </div>
-          <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Creating…' : 'Create draft'}
-          </Button>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={formState.isSubmitting}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" loading={formState.isSubmitting}>
+              Create draft
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -129,7 +142,7 @@ const goalSchema = Joi.object<GoalForm>({
   priority: Joi.string().valid('high', 'medium', 'low').required(),
 });
 
-export function AddGoalDialog({ planId, onAdded }: { planId: string; onAdded: () => void }) {
+export function AddGoalDialog({ planId, onAdded, disabled }: { planId: string; onAdded: () => void; disabled?: boolean }) {
   const d = useDialogForm();
   const { register, control, handleSubmit, formState, reset } = useForm<GoalForm>({
     resolver: joiResolver(goalSchema),
@@ -154,14 +167,16 @@ export function AddGoalDialog({ planId, onAdded }: { planId: string; onAdded: ()
   return (
     <Dialog open={d.open} onOpenChange={d.setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="outline" disabled={disabled}>
           <Plus aria-hidden /> Add goal
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => formState.isDirty && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Add a goal</DialogTitle>
-          <DialogDescription>Describe an outcome the patient is working towards.</DialogDescription>
+          <DialogDescription>
+            Describe an outcome the patient is working towards, in words they will understand.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="grid gap-4">
           <FormError message={d.serverError} />
@@ -169,7 +184,7 @@ export function AddGoalDialog({ planId, onAdded }: { planId: string; onAdded: ()
             {(a) => <Textarea rows={3} maxLength={500} {...a} {...register('description')} />}
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Target date" error={formState.errors.targetDate?.message}>
+            <FormField label="Target date" error={formState.errors.targetDate?.message} optional>
               {(a) => <Input type="date" {...a} {...register('targetDate')} />}
             </FormField>
             <FormField label="Priority">
@@ -193,9 +208,16 @@ export function AddGoalDialog({ planId, onAdded }: { planId: string; onAdded: ()
               )}
             </FormField>
           </div>
-          <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Adding…' : 'Add goal'}
-          </Button>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={formState.isSubmitting}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" loading={formState.isSubmitting}>
+              Add goal
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -215,7 +237,7 @@ const taskSchema = Joi.object<TaskForm>({
   owner: Joi.string().valid('PATIENT', 'CARE_TEAM').required(),
 });
 
-export function AddTaskDialog({ planId, onAdded }: { planId: string; onAdded: () => void }) {
+export function AddTaskDialog({ planId, onAdded, disabled }: { planId: string; onAdded: () => void; disabled?: boolean }) {
   const d = useDialogForm();
   const { register, control, handleSubmit, formState, reset } = useForm<TaskForm>({
     resolver: joiResolver(taskSchema),
@@ -241,15 +263,16 @@ export function AddTaskDialog({ planId, onAdded }: { planId: string; onAdded: ()
   return (
     <Dialog open={d.open} onOpenChange={d.setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant="outline" disabled={disabled}>
           <Plus aria-hidden /> Add task
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => formState.isDirty && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Add a task</DialogTitle>
           <DialogDescription>
-            Patient tasks appear in the patient's task list once the plan is active.
+            Patient tasks appear in the patient's task list while the plan is active. Care team tasks are visible to
+            the patient but only the care team can update them.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="grid gap-4">
@@ -258,7 +281,7 @@ export function AddTaskDialog({ planId, onAdded }: { planId: string; onAdded: ()
             {(a) => <Textarea rows={3} maxLength={500} {...a} {...register('description')} />}
           </FormField>
           <div className="grid gap-4 sm:grid-cols-3">
-            <FormField label="Due date" error={formState.errors.dueDate?.message}>
+            <FormField label="Due date" error={formState.errors.dueDate?.message} optional>
               {(a) => <Input type="date" {...a} {...register('dueDate')} />}
             </FormField>
             <FormField label="Priority">
@@ -300,9 +323,16 @@ export function AddTaskDialog({ planId, onAdded }: { planId: string; onAdded: ()
               )}
             </FormField>
           </div>
-          <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Adding…' : 'Add task'}
-          </Button>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={formState.isSubmitting}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" loading={formState.isSubmitting}>
+              Add task
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
