@@ -15,11 +15,15 @@ import { Textarea } from '@/components/ui/textarea';
 interface ReasonDialogProps {
   trigger: ReactNode;
   title: string;
-  description: string;
+  description: ReactNode;
   confirmLabel: string;
   /** When true the reason may be empty. */
   optional?: boolean;
   destructive?: boolean;
+  /** Help text under the field. */
+  hint?: string;
+  /** Extra content above the field (e.g. consequences). */
+  children?: ReactNode;
   onConfirm: (reason: string) => Promise<void>;
 }
 
@@ -31,6 +35,8 @@ export function ReasonDialog({
   confirmLabel,
   optional,
   destructive,
+  hint,
+  children,
   onConfirm,
 }: ReasonDialogProps) {
   const id = useId();
@@ -42,6 +48,7 @@ export function ReasonDialog({
     <Dialog
       open={open}
       onOpenChange={(o) => {
+        if (busy) return;
         setOpen(o);
         if (!o) setReason('');
       }}
@@ -52,6 +59,7 @@ export function ReasonDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
         <div className="grid gap-1.5">
           <Label htmlFor={id}>
             {optional ? 'Note (optional)' : 'Reason'}
@@ -61,20 +69,29 @@ export function ReasonDialog({
               </span>
             )}
           </Label>
-          <Textarea id={id} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} rows={4} />
-          {!optional && (
-            <p className="text-xs text-muted-foreground">
-              At least 3 characters. Visible to the patient where relevant; recorded in the history.
-            </p>
-          )}
+          <Textarea
+            id={id}
+            value={reason}
+            maxLength={1000}
+            onChange={(e) => setReason(e.target.value)}
+            rows={4}
+            aria-describedby={`${id}-hint`}
+          />
+          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+            {hint ??
+              (optional
+                ? 'Recorded in the history.'
+                : 'At least 3 characters. Visible to the patient where relevant; recorded in the history.')}
+          </p>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
             Cancel
           </Button>
           <Button
             variant={destructive ? 'destructive' : 'default'}
-            disabled={tooShort || busy}
+            disabled={tooShort}
+            loading={busy}
             onClick={async () => {
               setBusy(true);
               try {
@@ -86,7 +103,7 @@ export function ReasonDialog({
               }
             }}
           >
-            {busy ? 'Saving…' : confirmLabel}
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

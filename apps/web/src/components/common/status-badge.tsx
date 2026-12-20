@@ -1,51 +1,69 @@
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { statusMeta, type StatusDomain, type StatusTone } from '@/lib/status';
 
-type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-
-const TONE_CLASS: Record<Tone, string> = {
-  neutral: 'bg-muted text-muted-foreground border-transparent',
-  info: 'bg-accent text-accent-foreground border-transparent',
-  success: 'bg-success/12 text-success border-success/30',
-  warning: 'bg-warning/15 text-foreground border-warning/40',
-  danger: 'bg-destructive/10 text-destructive border-destructive/30',
+export const TONE_CLASS: Record<StatusTone, { badge: string; dot: string }> = {
+  neutral: { badge: 'bg-neutral-soft text-muted-foreground', dot: 'bg-subtle-foreground' },
+  info: { badge: 'bg-info-soft text-info', dot: 'bg-info' },
+  success: { badge: 'bg-success-soft text-success', dot: 'bg-success' },
+  warning: { badge: 'bg-warning-soft text-warning', dot: 'bg-warning' },
+  danger: { badge: 'bg-destructive-soft text-destructive', dot: 'bg-destructive' },
+  primary: { badge: 'bg-primary-soft text-primary-soft-foreground', dot: 'bg-primary' },
 };
 
-const LABELS: Record<string, [string, Tone]> = {
-  INVITED: ['Invited', 'neutral'],
-  EMAIL_PENDING: ['Email pending', 'neutral'],
-  EMAIL_VERIFIED: ['Email verified', 'info'],
-  INFORMATION_PENDING: ['Awaiting information', 'warning'],
-  IDENTITY_REVIEW_PENDING: ['Awaiting review', 'info'],
-  CONSENT_PENDING: ['Consent pending', 'warning'],
-  READY_FOR_ACTIVATION: ['Ready for activation', 'info'],
-  ACTIVE: ['Active', 'success'],
-  REJECTED: ['Rejected', 'danger'],
-  CANCELLED: ['Cancelled', 'neutral'],
-  PENDING: ['Pending', 'neutral'],
-  ACCEPTED: ['Accepted', 'success'],
-  DECLINED: ['Declined', 'danger'],
-  WITHDRAWN: ['Withdrawn', 'warning'],
-  NOT_DECIDED: ['Not decided', 'neutral'],
-  RECONSENT_REQUIRED: ['Re-consent needed', 'warning'],
-  EXPIRED: ['Expired', 'neutral'],
-  REVOKED: ['Revoked', 'neutral'],
-  SUPERSEDED: ['Superseded', 'neutral'],
-  SENT: ['Sent', 'success'],
-  FAILED: ['Failed', 'danger'],
-  SYNCED: ['Synced', 'success'],
-  DISABLED: ['Disabled', 'danger'],
-  PENDING_VERIFICATION: ['Unverified', 'neutral'],
-  ONBOARDING: ['Onboarding', 'info'],
-  INACTIVE: ['Inactive', 'neutral'],
-};
-
-/** Consistent, readable status pill. Unknown codes fall back to a neutral humanised label. */
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
-  const [label, tone] = LABELS[status] ?? [status.toLowerCase().replace(/_/g, ' '), 'neutral' as Tone];
+/**
+ * Status label for a specific domain. The text label is the primary signal; the dot and colour reinforce it, so the
+ * state is never communicated by colour alone.
+ */
+export function StatusBadge({
+  domain,
+  status,
+  className,
+  size = 'default',
+}: {
+  domain: StatusDomain;
+  status: string | null | undefined;
+  className?: string;
+  size?: 'default' | 'sm';
+}) {
+  const meta = statusMeta(domain, status);
+  const tone = TONE_CLASS[meta.tone];
   return (
-    <Badge variant="outline" className={cn('font-medium', TONE_CLASS[tone], className)}>
-      {label}
-    </Badge>
+    <span
+      data-slot="status-badge"
+      data-tone={meta.tone}
+      title={meta.hint}
+      className={cn(
+        'inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full font-medium whitespace-nowrap',
+        size === 'sm' ? 'px-2 py-px text-[0.6875rem]' : 'px-2.5 py-0.5 text-xs',
+        tone.badge,
+        className,
+      )}
+    >
+      <span className={cn('size-1.5 shrink-0 rounded-full', tone.dot)} aria-hidden />
+      {meta.label}
+    </span>
+  );
+}
+
+/** Small neutral tag for non-status attributes (role, priority, "Required"). */
+export function Tag({
+  children,
+  tone = 'neutral',
+  className,
+}: {
+  children: React.ReactNode;
+  tone?: StatusTone;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex w-fit items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap [&_svg]:size-3',
+        TONE_CLASS[tone].badge,
+        className,
+      )}
+    >
+      {children}
+    </span>
   );
 }
