@@ -1,33 +1,25 @@
 import { joiResolver } from '@hookform/resolvers/joi';
 import Joi from 'joi';
-import { FilePlus2 } from 'lucide-react';
+import { AlertTriangle, Eye, FilePlus2, FileText, FileStack, Pencil, Send } from 'lucide-react';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useAuth } from '@/app/providers/auth-context';
 import { PageHeader } from '@/components/common/page-header';
-import { StatusBadge } from '@/components/common/status-badge';
+import { StatusBadge, Tag } from '@/components/common/status-badge';
 import { EmptyState, ErrorState, LoadingState } from '@/components/feedback/page-states';
 import { FormError } from '@/components/feedback/form-error';
+import { ConfirmDialog } from '@/components/forms/confirm-dialog';
 import { FormField } from '@/components/forms/form-field';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -37,16 +29,14 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAsyncResource } from '@/hooks/use-async-resource';
-import { formatDateTime } from '@/lib/format';
+import { notifyError } from '@/lib/errors';
+import { formatDate, formatDateTime } from '@/lib/format';
+import { CONSENT_TYPE_LABEL } from '@/lib/labels';
+import { cn } from '@/lib/utils';
 import { errorMessage } from '@/services/api-error';
-import { consentService, type AdminConsentDocument } from '@/services/consent.service';
+import { consentService, type AdminConsentDocument, type AdminConsentVersion } from '@/services/consent.service';
 
-const TYPES = [
-  ['TREATMENT', 'Treatment / care coordination'],
-  ['PRIVACY_NOTICE', 'Privacy notice'],
-  ['DATA_SHARING', 'Data sharing'],
-  ['COMMUNICATIONS', 'Communications'],
-] as const;
+const TYPES = Object.entries(CONSENT_TYPE_LABEL) as Array<[string, string]>;
 
 export function ConsentDocumentsPage() {
   const { activeMembership } = useAuth();
@@ -62,20 +52,17 @@ export function ConsentDocumentsPage() {
         description="Published versions are immutable. Publishing a new version retires the previous one; material changes ask patients to consent again."
         actions={
           orgId && (
-            <CreateDocumentDialog
-              organizationId={orgId}
-              existing={docs.data?.map((d) => d.type) ?? []}
-              onCreated={reload}
-            />
+            <CreateDocumentDialog organizationId={orgId} existing={docs.data?.map((d) => d.type) ?? []} onCreated={reload} />
           )
         }
       />
       {docs.loading && !docs.data ? (
-        <LoadingState rows={3} />
+        <LoadingState rows={3} label="Loading consent documents" />
       ) : docs.error ? (
         <ErrorState error={docs.error} onRetry={reload} />
       ) : docs.data!.length === 0 ? (
         <EmptyState
+          icon={FileText}
           title="No consent documents"
           description="Create the documents patients must review during onboarding."
         />
@@ -91,78 +78,136 @@ export function ConsentDocumentsPage() {
 }
 
 function DocumentCard({ doc, onChanged }: { doc: AdminConsentDocument; onChanged: () => void }) {
-  const draft = doc.versions.find((v) => v.status === 'DRAFT');
+  const versions = [...doc.versions].sort((a, b) => b.version - a.version);
+  const draft = versions.find((v) => v.status === 'DRAFT');
+  const published = versions.find((v) => v.status === 'PUBLISHED');
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <CardTitle>{doc.title}</CardTitle>
-            <CardDescription>
-              {TYPES.find(([t]) => t === doc.type)?.[1]} ·{' '}
-              {doc.requiredForOnboarding ? 'required for onboarding' : 'optional'}
-            </CardDescription>
-          </div>
-          {!draft && <DraftDialog documentId={doc.id} onSaved={onChanged} />}
-        </div>
-      </CardHeader>
-      <CardContent className="grid gap-3">
-        {doc.versions.map((v) => (
-          <div key={v.id} className="rounded-md border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium">
-                Version {v.version} · policy {v.policyVersion}{' '}
-                {v.materialChange ? '· material change' : '· minor revision'}
-              </p>
-              <div className="flex items-center gap-2">
-                <StatusBadge
-                  status={v.status === 'PUBLISHED' ? 'ACTIVE' : v.status === 'RETIRED' ? 'INACTIVE' : 'PENDING'}
-                />
-                {v.status === 'DRAFT' && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button size="sm">Publish</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Publish version {v.version}?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          The current version will be retired and this text can no longer be edited.
-                          {v.materialChange
-                            ? ' Patients who accepted earlier versions will be asked to consent again.'
-                            : ''}
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={async () => {
-                            try {
-                              await consentService.publish(v.id);
-                              toast.success(`Version ${v.version} published`);
-                              onChanged();
-                            } catch (e) {
-                              toast.error(errorMessage(e));
-                            }
-                          }}
-                        >
-                          Publish
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </div>
-            </div>
-            <p className="mt-2 line-clamp-3 text-sm text-muted-foreground whitespace-pre-line">{v.content}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {v.publishedAt ? `Published ${formatDateTime(v.publishedAt)} · ` : ''}SHA-256 {v.contentHash.slice(0, 16)}
-              …
+    <article className="overflow-hidden rounded-xl border bg-card shadow-xs" aria-labelledby={`doc-${doc.id}`}>
+      <header className="flex flex-wrap items-start justify-between gap-3 p-5">
+        <div className="flex min-w-0 gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground" aria-hidden>
+            <FileText className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 id={`doc-${doc.id}`} className="type-card-title">
+              {doc.title}
+            </h2>
+            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {CONSENT_TYPE_LABEL[doc.type] ?? doc.type}
+              <Tag tone={doc.requiredForOnboarding ? 'primary' : 'neutral'}>{doc.requiredForOnboarding ? 'Required' : 'Optional'}</Tag>
+              {published ? (
+                <span>
+                  · Version {published.version} in force since {formatDate(published.publishedAt)}
+                </span>
+              ) : (
+                <span>· Not published yet</span>
+              )}
             </p>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+        </div>
+        {!draft && <VersionDialog mode="create" documentId={doc.id} basePolicy={published?.policyVersion} onSaved={onChanged} />}
+      </header>
+      <div className="border-t">
+        <h3 className="sr-only">Version history</h3>
+        <ol className="divide-y">
+          {versions.map((v) => (
+            <VersionRow key={v.id} doc={doc} v={v} onChanged={onChanged} />
+          ))}
+        </ol>
+      </div>
+    </article>
+  );
+}
+
+function VersionRow({ doc, v, onChanged }: { doc: AdminConsentDocument; v: AdminConsentVersion; onChanged: () => void }) {
+  return (
+    <li className={cn('flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between', v.status === 'DRAFT' && 'bg-surface-muted/50')}>
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+          Version {v.version}
+          <StatusBadge domain="consentVersion" status={v.status} size="sm" />
+          <Tag tone={v.materialChange ? 'warning' : 'neutral'}>{v.materialChange ? 'Material change' : 'Minor revision'}</Tag>
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Policy {v.policyVersion}
+          {v.publishedAt ? ` · Published ${formatDateTime(v.publishedAt)}` : ' · Not published'}
+          <span className="hidden md:inline"> · SHA-256 {v.contentHash.slice(0, 12)}…</span>
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <PreviewDialog doc={doc} v={v} />
+        {v.status === 'DRAFT' && (
+          <>
+            <VersionDialog mode="edit" version={v} onSaved={onChanged} />
+            <ConfirmDialog
+              trigger={
+                <Button size="sm">
+                  <Send aria-hidden /> Publish
+                </Button>
+              }
+              title={`Publish version ${v.version} of “${doc.title}”?`}
+              description="The current version is retired and this text can no longer be edited. Every future decision is recorded against this version."
+              confirmLabel="Publish"
+              onConfirm={async () => {
+                try {
+                  await consentService.publish(v.id);
+                  toast.success(`Version ${v.version} published`);
+                  onChanged();
+                } catch (e) {
+                  notifyError(e);
+                }
+              }}
+            >
+              {v.materialChange ? (
+                <Alert variant="warning">
+                  <AlertTriangle aria-hidden />
+                  <AlertTitle>Patients will be asked to consent again</AlertTitle>
+                  <AlertDescription>
+                    This is marked as a material change. Patients who accepted an earlier version will see “Review needed”
+                    {doc.type === 'TREATMENT'
+                      ? ', and clinicians cannot make clinical changes for them until they accept the new version.'
+                      : ' until they decide on the new version.'}
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <p className="rounded-lg border bg-surface-muted/60 p-3 text-sm text-muted-foreground">
+                  Minor revision: existing acceptances remain valid.
+                </p>
+              )}
+            </ConfirmDialog>
+          </>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function PreviewDialog({ doc, v }: { doc: AdminConsentDocument; v: AdminConsentVersion }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="ghost" aria-label={`Preview version ${v.version}`}>
+          <Eye aria-hidden /> Preview
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {doc.title} · version {v.version}
+          </DialogTitle>
+          <DialogDescription>As patients see it. Policy {v.policyVersion}.</DialogDescription>
+        </DialogHeader>
+        <div
+          className="max-h-[55vh] overflow-y-auto rounded-lg border bg-surface-muted/60 p-4 text-sm leading-relaxed whitespace-pre-line"
+          tabIndex={0}
+          role="document"
+          aria-label={`${doc.title} version ${v.version} text`}
+        >
+          {v.content}
+        </div>
+        <p className="font-mono text-xs break-all text-muted-foreground">SHA-256 {v.contentHash}</p>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -230,7 +275,7 @@ function CreateDocumentDialog({
           <FilePlus2 aria-hidden /> New document
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => formState.isDirty && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>New consent document</DialogTitle>
           <DialogDescription>Created as a draft version 1. Publish it when ready.</DialogDescription>
@@ -270,7 +315,7 @@ function CreateDocumentDialog({
           <FormField label="Document text" error={formState.errors.content?.message} required>
             {(a) => <Textarea rows={8} {...a} {...register('content')} />}
           </FormField>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Controller
               control={control}
               name="requiredForOnboarding"
@@ -282,9 +327,16 @@ function CreateDocumentDialog({
               Required for onboarding
             </Label>
           </div>
-          <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Saving…' : 'Create draft'}
-          </Button>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={formState.isSubmitting}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" loading={formState.isSubmitting}>
+              Create draft
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -302,60 +354,97 @@ const draftSchema = Joi.object<DraftForm>({
   materialChange: Joi.boolean(),
 });
 
-function DraftDialog({ documentId, onSaved }: { documentId: string; onSaved: () => void }) {
+type VersionDialogProps =
+  | { mode: 'create'; documentId: string; basePolicy?: string; onSaved: () => void }
+  | { mode: 'edit'; version: AdminConsentVersion; onSaved: () => void };
+
+/** Drafts a new version, or edits an unpublished draft. Published versions are never editable. */
+function VersionDialog(props: VersionDialogProps) {
+  const editing = props.mode === 'edit';
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string>();
+  const defaults: DraftForm = editing
+    ? { content: props.version.content, policyVersion: props.version.policyVersion, materialChange: props.version.materialChange }
+    : { content: '', policyVersion: props.basePolicy ?? '', materialChange: true };
   const { register, control, handleSubmit, formState, reset } = useForm<DraftForm>({
     resolver: joiResolver(draftSchema),
-    defaultValues: { content: '', policyVersion: '', materialChange: true },
+    defaultValues: defaults,
   });
+  const material = useWatch({ control, name: 'materialChange' });
   const submit = handleSubmit(async (v) => {
     setServerError(undefined);
     try {
-      await consentService.draftVersion(documentId, { ...v, content: v.content.trim() });
-      toast.success('Draft version created');
-      reset();
+      if (props.mode === 'edit') await consentService.editDraft(props.version.id, { ...v, content: v.content.trim() });
+      else await consentService.draftVersion(props.documentId, { ...v, content: v.content.trim() });
+      toast.success(editing ? 'Draft updated' : 'Draft version created');
       setOpen(false);
-      onSaved();
+      props.onSaved();
     } catch (e) {
       setServerError(errorMessage(e));
     }
   });
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) reset(defaults);
+        else setServerError(undefined);
+      }}
+    >
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
-          New version
-        </Button>
+        {editing ? (
+          <Button size="sm" variant="outline">
+            <Pencil aria-hidden /> Edit draft
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline">
+            <FileStack aria-hidden /> New version
+          </Button>
+        )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => formState.isDirty && e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>Draft a new version</DialogTitle>
+          <DialogTitle>{editing ? `Edit draft version ${props.version.version}` : 'Draft a new version'}</DialogTitle>
           <DialogDescription>The published version stays in force until you publish this draft.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="grid gap-4">
           <FormError message={serverError} />
-          <FormField label="Policy version" error={formState.errors.policyVersion?.message} required>
+          <FormField label="Policy version" error={formState.errors.policyVersion?.message} description="For example POC-2026.2" required>
             {(a) => <Input {...a} {...register('policyVersion')} />}
           </FormField>
           <FormField label="Document text" error={formState.errors.content?.message} required>
-            {(a) => <Textarea rows={8} {...a} {...register('content')} />}
+            {(a) => <Textarea rows={10} {...a} {...register('content')} />}
           </FormField>
-          <div className="flex items-center gap-2">
-            <Controller
-              control={control}
-              name="materialChange"
-              render={({ field }) => (
-                <Checkbox id="material" checked={field.value} onCheckedChange={(c) => field.onChange(c === true)} />
-              )}
-            />
-            <Label htmlFor="material" className="font-normal">
-              Material change — patients must consent again
-            </Label>
+          <div className="grid gap-2">
+            <div className="flex items-start gap-2.5">
+              <Controller
+                control={control}
+                name="materialChange"
+                render={({ field }) => (
+                  <Checkbox id={`material-${editing ? props.version.id : props.documentId}`} className="mt-0.5" checked={field.value} onCheckedChange={(c) => field.onChange(c === true)} />
+                )}
+              />
+              <Label htmlFor={`material-${editing ? props.version.id : props.documentId}`} className="leading-snug font-normal">
+                Material change — patients must consent again
+              </Label>
+            </div>
+            {material && (
+              <p className="rounded-lg border border-warning-border bg-warning-soft/60 p-3 text-sm text-foreground">
+                When published, every patient who accepted an earlier version will be asked to review and decide again.
+              </p>
+            )}
           </div>
-          <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Saving…' : 'Save draft'}
-          </Button>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={formState.isSubmitting}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" loading={formState.isSubmitting}>
+              {editing ? 'Save draft' : 'Create draft'}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

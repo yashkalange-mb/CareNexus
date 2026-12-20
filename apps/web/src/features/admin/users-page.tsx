@@ -1,25 +1,28 @@
 import { joiResolver } from '@hookform/resolvers/joi';
 import Joi from 'joi';
-import { ShieldPlus, X } from 'lucide-react';
+import { ShieldPlus, UserCog, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { ROLE_LABEL } from '@/app/config/navigation';
 import { useAuth } from '@/app/providers/auth-context';
 import { PageHeader } from '@/components/common/page-header';
-import { StatusBadge } from '@/components/common/status-badge';
+import { StatusBadge, Tag } from '@/components/common/status-badge';
+import { UserAvatar } from '@/components/common/user-avatar';
 import { DataTable } from '@/components/data/data-table';
+import { FilterBar } from '@/components/data/filter-bar';
 import { FormError } from '@/components/feedback/form-error';
 import { ConfirmDialog } from '@/components/forms/confirm-dialog';
 import { FormField } from '@/components/forms/form-field';
 import { ReasonDialog } from '@/components/forms/reason-dialog';
 import { SearchInput } from '@/components/forms/search-input';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -27,7 +30,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAsyncResource } from '@/hooks/use-async-resource';
-import { formatDateTime } from '@/lib/format';
+import { notifyError } from '@/lib/errors';
+import { formatDateTime, formatRelative } from '@/lib/format';
+import { statusLabel } from '@/lib/status';
 import { emailField } from '@/lib/validation';
 import { adminService } from '@/services/admin.service';
 import { errorMessage } from '@/services/api-error';
@@ -38,13 +43,21 @@ export function UsersPage() {
   const orgId = activeMembership?.organizationId;
   const [search, setSearch] = useState('');
   const [role, setRole] = useState<Role | 'ALL'>('ALL');
+  const [status, setStatus] = useState<string>('ALL');
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const users = useAsyncResource(
-    `admin:users:${orgId}:${search}:${role}:${page}`,
+    `admin:users:${orgId}:${search}:${role}:${status}:${page}`,
     (s) =>
       adminService.users(
-        { organizationId: orgId!, page, pageSize, search, role: role === 'ALL' ? undefined : role },
+        {
+          organizationId: orgId!,
+          page,
+          pageSize,
+          search,
+          role: role === 'ALL' ? undefined : role,
+          status: status === 'ALL' ? undefined : status,
+        },
         s,
       ),
     {
@@ -57,9 +70,10 @@ export function UsersPage() {
       toast.success(msg);
       users.refresh(true);
     } catch (e) {
-      toast.error(errorMessage(e));
+      notifyError(e);
     }
   };
+  const filtered = search !== '' || role !== 'ALL' || status !== 'ALL';
   return (
     <>
       <PageHeader
@@ -70,7 +84,15 @@ export function UsersPage() {
       <DataTable
         caption="Organization members"
         toolbar={
-          <>
+          <FilterBar
+            active={filtered}
+            onReset={() => {
+              setSearch('');
+              setRole('ALL');
+              setStatus('ALL');
+              setPage(1);
+            }}
+          >
             <SearchInput
               value={search}
               onChange={(v) => {
@@ -78,6 +100,7 @@ export function UsersPage() {
                 setPage(1);
               }}
               placeholder="Search name or email"
+              label="Search users"
             />
             <Select
               value={role}
@@ -86,7 +109,7 @@ export function UsersPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="w-44" aria-label="Role filter">
+              <SelectTrigger className="w-full sm:w-40" aria-label="Role filter">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -98,15 +121,40 @@ export function UsersPage() {
                 ))}
               </SelectContent>
             </Select>
-          </>
+            <Select
+              value={status}
+              onValueChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-40" aria-label="Account status filter">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All statuses</SelectItem>
+                {(['ACTIVE', 'PENDING_VERIFICATION', 'DISABLED'] as const).map((st) => (
+                  <SelectItem key={st} value={st}>
+                    {statusLabel('account', st)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterBar>
         }
         columns={[
           {
             header: 'Name',
             cell: (u) => (
-              <div>
-                <p className="font-medium">{u.fullName}</p>
-                <p className="text-xs text-muted-foreground">{u.email}</p>
+              <div className="flex min-w-0 items-center gap-3">
+                <UserAvatar name={u.fullName} size="sm" />
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-medium">
+                    {u.fullName}
+                    {u.id === me?.id && <Tag tone="primary">You</Tag>}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                </div>
               </div>
             ),
           },
@@ -115,7 +163,10 @@ export function UsersPage() {
             cell: (u) => (
               <div className="flex flex-wrap gap-1">
                 {u.memberships.map((m) => (
-                  <Badge key={m.id} variant="secondary" className="gap-1">
+                  <span
+                    key={m.id}
+                    className="inline-flex items-center gap-0.5 rounded-md border bg-surface-muted py-0.5 pr-0.5 pl-2 text-xs font-medium"
+                  >
                     {ROLE_LABEL[m.role]}
                     {u.id !== me?.id && (
                       <ConfirmDialog
@@ -123,7 +174,7 @@ export function UsersPage() {
                           <button
                             type="button"
                             aria-label={`Revoke ${ROLE_LABEL[m.role]} from ${u.fullName}`}
-                            className="rounded hover:text-destructive"
+                            className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                           >
                             <X className="size-3" aria-hidden />
                           </button>
@@ -131,26 +182,45 @@ export function UsersPage() {
                         title={`Revoke ${ROLE_LABEL[m.role]} from ${u.fullName}?`}
                         description="Their sessions end immediately and access granted by this role is removed. The change is audited."
                         confirmLabel="Revoke role"
+                        destructive
                         onConfirm={() => act(() => adminService.revokeMembership(m.id), 'Role revoked')}
                       />
                     )}
-                  </Badge>
+                    {u.id === me?.id && <span className="w-1.5" aria-hidden />}
+                  </span>
                 ))}
               </div>
             ),
           },
-          { header: 'Status', cell: (u) => <StatusBadge status={u.status} /> },
-          { header: 'Last sign-in', cell: (u) => formatDateTime(u.lastLoginAt), className: 'hidden lg:table-cell' },
+          { header: 'Status', cell: (u) => <StatusBadge domain="account" status={u.status} size="sm" /> },
+          {
+            header: 'Last sign-in',
+            cell: (u) =>
+              u.lastLoginAt ? (
+                <time dateTime={u.lastLoginAt} title={formatDateTime(u.lastLoginAt)} className="whitespace-nowrap text-muted-foreground">
+                  {formatRelative(u.lastLoginAt)}
+                </time>
+              ) : (
+                <span className="text-subtle-foreground">Never</span>
+              ),
+            className: 'hidden lg:table-cell',
+          },
           {
             header: 'Actions',
+            srOnlyHeader: true,
+            className: 'text-right',
             cell: (u) =>
               u.id === me?.id ? (
-                <span className="text-xs text-muted-foreground">You</span>
+                <span className="text-xs text-muted-foreground">Can't change your own account</span>
               ) : (
                 <ReasonDialog
                   trigger={
-                    <Button size="sm" variant="outline">
-                      {u.status === 'DISABLED' ? 'Enable' : 'Disable'}
+                    <Button
+                      size="sm"
+                      variant={u.status === 'DISABLED' ? 'outline' : 'ghost-danger'}
+                      aria-label={`${u.status === 'DISABLED' ? 'Enable' : 'Disable'} ${u.fullName}`}
+                    >
+                      <UserCog aria-hidden /> {u.status === 'DISABLED' ? 'Enable' : 'Disable'}
                     </Button>
                   }
                   title={`${u.status === 'DISABLED' ? 'Enable' : 'Disable'} ${u.fullName}`}
@@ -177,7 +247,8 @@ export function UsersPage() {
         loading={users.loading}
         error={users.error}
         onRetry={() => users.refresh()}
-        emptyTitle="No users found"
+        emptyIcon={Users}
+        emptyTitle={filtered ? 'No users match these filters' : 'No users yet'}
         pagination={users.data ? { page, pageSize, total: users.data.total, onPageChange: setPage } : undefined}
       />
     </>
@@ -222,7 +293,7 @@ function GrantRoleDialog({ organizationId, onGranted }: { organizationId: string
           <ShieldPlus aria-hidden /> Grant role
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent onInteractOutside={(e) => formState.isDirty && e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Grant a role</DialogTitle>
           <DialogDescription>
@@ -232,7 +303,7 @@ function GrantRoleDialog({ organizationId, onGranted }: { organizationId: string
         <form onSubmit={submit} noValidate className="grid gap-4">
           <FormError message={serverError} />
           <FormField label="Account email" error={formState.errors.email?.message} required>
-            {(a) => <Input type="email" {...a} {...register('email')} />}
+            {(a) => <Input type="email" autoComplete="off" {...a} {...register('email')} />}
           </FormField>
           <FormField label="Role" error={formState.errors.role?.message} required>
             {(a) => (
@@ -256,9 +327,16 @@ function GrantRoleDialog({ organizationId, onGranted }: { organizationId: string
               />
             )}
           </FormField>
-          <Button type="submit" disabled={formState.isSubmitting}>
-            {formState.isSubmitting ? 'Granting…' : 'Grant role'}
-          </Button>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={formState.isSubmitting}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" loading={formState.isSubmitting}>
+              Grant role
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

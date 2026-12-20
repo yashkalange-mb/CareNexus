@@ -90,7 +90,15 @@ export const adminService = {
     await apiClient.delete(`/admin/memberships/${membershipId}`);
   },
   audit: async (
-    params: { organizationId: string; page: number; pageSize: number; action?: string; outcome?: string },
+    params: {
+      organizationId: string;
+      page: number;
+      pageSize: number;
+      action?: string;
+      outcome?: string;
+      from?: string;
+      to?: string;
+    },
     signal?: AbortSignal,
   ) => (await apiClient.get<Page<AuditEventRow>>('/admin/audit-events', { params, signal })).data,
   integrationHealth: async (organizationId: string, signal?: AbortSignal) =>
