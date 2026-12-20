@@ -1,27 +1,48 @@
 import { Outlet, type RouteObject } from 'react-router';
-import { AuditPage, NotificationStatusPage, OrganizationsPage, SystemHealthPage } from '@/features/admin/admin-pages';
-import { ConsentDocumentsPage } from '@/features/admin/consent-documents-page';
-import { UsersPage } from '@/features/admin/users-page';
-import { CarePlanDetailPage } from '@/features/care-plans/care-plan-detail-page';
-import { ClinicianCarePlansPage } from '@/features/care-plans/clinician-care-plans-page';
-import { PatientCarePlansTab } from '@/features/care-plans/patient-care-plans-tab';
-import { MyCarePlansPage, MyGoalsPage, MyTasksPage } from '@/features/care-plans/patient-plan-pages';
-import { MyCareTeamPage } from '@/features/care-team/my-care-team-page';
-import { ConsentPrivacyPage } from '@/features/consent/consent-privacy-page';
-import { PatientConsentTab } from '@/features/consent/patient-consent-tab';
-import { ActivityPage } from '@/features/dashboard/activity-feed';
-import { PatientHome } from '@/features/dashboard/patient-dashboard';
-import { AdminDashboard, ClinicianDashboard, CoordinatorDashboard } from '@/features/dashboard/staff-dashboards';
-import { InvitationsPage } from '@/features/invitations/invitations-page';
-import { NotificationsPage } from '@/features/notifications/notifications-page';
-import { ClinicianOnboardingPage } from '@/features/onboarding/clinician-onboarding-page';
-import { OnboardingCasePage } from '@/features/onboarding/onboarding-case-page';
-import { OnboardingQueuePage } from '@/features/onboarding/onboarding-queue-page';
-import { MyProfilePage } from '@/features/patients/my-profile-page';
-import { PatientDetailsPage } from '@/features/patients/patient-details-page';
-import { PatientDirectoryPage } from '@/features/patients/patient-directory-page';
 import type { Role } from '@/types/auth';
+import type { PatientProfile } from '@/types/patients';
 import { RequireRole } from './guards';
+import { lazyNamed } from './lazy';
+
+// Route-level code splitting: each feature module loads the first time one of its pages is opened, so a patient
+// never downloads the administrator portal (and vice versa). The shell renders the Suspense fallback.
+const admin = () => import('@/features/admin/admin-pages');
+const AuditPage = lazyNamed(admin, 'AuditPage');
+const NotificationStatusPage = lazyNamed(admin, 'NotificationStatusPage');
+const OrganizationsPage = lazyNamed(admin, 'OrganizationsPage');
+const SystemHealthPage = lazyNamed(admin, 'SystemHealthPage');
+const ConsentDocumentsPage = lazyNamed(() => import('@/features/admin/consent-documents-page'), 'ConsentDocumentsPage');
+const UsersPage = lazyNamed(() => import('@/features/admin/users-page'), 'UsersPage');
+const CarePlanDetailPage = lazyNamed(() => import('@/features/care-plans/care-plan-detail-page'), 'CarePlanDetailPage');
+const ClinicianCarePlansPage = lazyNamed(
+  () => import('@/features/care-plans/clinician-care-plans-page'),
+  'ClinicianCarePlansPage',
+);
+const PatientCarePlansTab = lazyNamed(() => import('@/features/care-plans/patient-care-plans-tab'), 'PatientCarePlansTab');
+const patientPlans = () => import('@/features/care-plans/patient-plan-pages');
+const MyCarePlansPage = lazyNamed(patientPlans, 'MyCarePlansPage');
+const MyGoalsPage = lazyNamed(patientPlans, 'MyGoalsPage');
+const MyTasksPage = lazyNamed(patientPlans, 'MyTasksPage');
+const MyCareTeamPage = lazyNamed(() => import('@/features/care-team/my-care-team-page'), 'MyCareTeamPage');
+const ConsentPrivacyPage = lazyNamed(() => import('@/features/consent/consent-privacy-page'), 'ConsentPrivacyPage');
+const PatientConsentTab = lazyNamed(() => import('@/features/consent/patient-consent-tab'), 'PatientConsentTab');
+const ActivityPage = lazyNamed(() => import('@/features/dashboard/activity-feed'), 'ActivityPage');
+const PatientHome = lazyNamed(() => import('@/features/dashboard/patient-dashboard'), 'PatientHome');
+const staffDashboards = () => import('@/features/dashboard/staff-dashboards');
+const AdminDashboard = lazyNamed(staffDashboards, 'AdminDashboard');
+const ClinicianDashboard = lazyNamed(staffDashboards, 'ClinicianDashboard');
+const CoordinatorDashboard = lazyNamed(staffDashboards, 'CoordinatorDashboard');
+const InvitationsPage = lazyNamed(() => import('@/features/invitations/invitations-page'), 'InvitationsPage');
+const NotificationsPage = lazyNamed(() => import('@/features/notifications/notifications-page'), 'NotificationsPage');
+const ClinicianOnboardingPage = lazyNamed(
+  () => import('@/features/onboarding/clinician-onboarding-page'),
+  'ClinicianOnboardingPage',
+);
+const OnboardingCasePage = lazyNamed(() => import('@/features/onboarding/onboarding-case-page'), 'OnboardingCasePage');
+const OnboardingQueuePage = lazyNamed(() => import('@/features/onboarding/onboarding-queue-page'), 'OnboardingQueuePage');
+const MyProfilePage = lazyNamed(() => import('@/features/patients/my-profile-page'), 'MyProfilePage');
+const PatientDetailsPage = lazyNamed(() => import('@/features/patients/patient-details-page'), 'PatientDetailsPage');
+const PatientDirectoryPage = lazyNamed(() => import('@/features/patients/patient-directory-page'), 'PatientDirectoryPage');
 
 const portal = (role: Role, path: string, children: RouteObject[]): RouteObject => ({
   path,
@@ -36,7 +57,7 @@ const portal = (role: Role, path: string, children: RouteObject[]): RouteObject 
 const consentTab = {
   value: 'consent',
   label: 'Consent',
-  render: (p: { id: string }) => <PatientConsentTab patientId={p.id} />,
+  render: (p: PatientProfile) => <PatientConsentTab patientId={p.id} />,
 };
 
 /** Role portals. Each subtree is guarded for navigation only; the API authorizes every request independently. */
@@ -63,7 +84,7 @@ export const portalRoutes: RouteObject[] = [
         <PatientDirectoryPage
           basePath="/clinician/patients"
           title="Assigned patients"
-          description="Patients you are assigned to care for."
+          description="Patients you are assigned to care for. Only your active care-team assignments appear here."
         />
       ),
     },
@@ -106,6 +127,7 @@ export const portalRoutes: RouteObject[] = [
           basePath="/coordinator/patients"
           title="Care team assignments"
           description="Each patient's current care team. Open a patient and use the Care team tab to assign or end assignments."
+          careTeamFocus
         />
       ),
     },

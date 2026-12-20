@@ -1,20 +1,29 @@
+import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Outlet } from 'react-router';
 import { AppShell } from '@/app/layouts/app-shell';
 import { AuthProvider } from '@/app/providers/auth-provider';
-import { AccountSecurityPage } from '@/features/account/account-security-page';
-import { NoAccessPage } from '@/features/account/no-access-page';
-import { ForgotPasswordPage } from '@/features/auth/forgot-password-page';
-import { LoginPage } from '@/features/auth/login-page';
-import { RegisterPage } from '@/features/auth/register-page';
-import { ResetPasswordPage } from '@/features/auth/reset-password-page';
-import { VerifyEmailPage } from '@/features/auth/verify-email-page';
-import { AcceptInvitationPage } from '@/features/invitations/accept-invitation-page';
+import { FullPageLoader } from '@/components/feedback/page-states';
 import { HomeRedirect, RedirectIfAuthenticated, RequireAuth } from './guards';
-import { NotFoundPage } from './not-found-page';
+import { lazyNamed } from './lazy';
+import { NotFoundPage, RouteErrorPage } from './not-found-page';
 import { portalRoutes } from './portal-routes';
+
+// Public pages are split out too, so the form/validation libraries they need are not in the entry chunk.
+const AccountSecurityPage = lazyNamed(() => import('@/features/account/account-security-page'), 'AccountSecurityPage');
+const NoAccessPage = lazyNamed(() => import('@/features/account/no-access-page'), 'NoAccessPage');
+const ForgotPasswordPage = lazyNamed(() => import('@/features/auth/forgot-password-page'), 'ForgotPasswordPage');
+const LoginPage = lazyNamed(() => import('@/features/auth/login-page'), 'LoginPage');
+const RegisterPage = lazyNamed(() => import('@/features/auth/register-page'), 'RegisterPage');
+const ResetPasswordPage = lazyNamed(() => import('@/features/auth/reset-password-page'), 'ResetPasswordPage');
+const VerifyEmailPage = lazyNamed(() => import('@/features/auth/verify-email-page'), 'VerifyEmailPage');
+const AcceptInvitationPage = lazyNamed(() => import('@/features/invitations/accept-invitation-page'), 'AcceptInvitationPage');
+
+/** Public pages render outside the shell, so they get their own Suspense boundary. */
+const publicPage = (node: ReactNode) => <Suspense fallback={<FullPageLoader />}>{node}</Suspense>;
 
 export const routes = [
   {
+    errorElement: <RouteErrorPage />,
     element: (
       <AuthProvider>
         <Outlet />
@@ -25,7 +34,7 @@ export const routes = [
         path: '/login',
         element: (
           <RedirectIfAuthenticated>
-            <LoginPage />
+            {publicPage(<LoginPage />)}
           </RedirectIfAuthenticated>
         ),
       },
@@ -33,14 +42,14 @@ export const routes = [
         path: '/register',
         element: (
           <RedirectIfAuthenticated>
-            <RegisterPage />
+            {publicPage(<RegisterPage />)}
           </RedirectIfAuthenticated>
         ),
       },
-      { path: '/verify-email', element: <VerifyEmailPage /> },
-      { path: '/forgot-password', element: <ForgotPasswordPage /> },
-      { path: '/reset-password', element: <ResetPasswordPage /> },
-      { path: '/invitations/accept', element: <AcceptInvitationPage /> },
+      { path: '/verify-email', element: publicPage(<VerifyEmailPage />) },
+      { path: '/forgot-password', element: publicPage(<ForgotPasswordPage />) },
+      { path: '/reset-password', element: publicPage(<ResetPasswordPage />) },
+      { path: '/invitations/accept', element: publicPage(<AcceptInvitationPage />) },
       {
         element: (
           <RequireAuth>
